@@ -8,7 +8,6 @@ import {
   CheckCircle2,
   Copy,
   Send,
-  X,
   Phone,
 } from "lucide-react";
 
@@ -103,9 +102,6 @@ export default function WhatsAppDispatchModal({
               Draft for {transactionType} <span className="mono-cell">{reference}</span> — copy-only draft; nothing is sent
             </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>

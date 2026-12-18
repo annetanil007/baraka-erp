@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bookmark, Check, CheckSquare, Download, Pencil, Plus, Search, Square, Trash2, X } from "lucide-react";
+import { Bookmark, Check, CheckSquare, Download, Pencil, Plus, Search, Square, Trash2 } from "lucide-react";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 
 export type ModuleColumn = {
@@ -208,7 +208,7 @@ export default function ModulePage({ title, description, actionLabel, columns, r
           </div>
         </div>
       )}
-      {viewDialog && <div className="dialog-backdrop" role="presentation" onClick={() => setViewDialog(false)}><form className="dialog saved-view-dialog" role="dialog" aria-modal="true" aria-label="Save view" onSubmit={saveView} onClick={(event) => event.stopPropagation()}><div className="dialog-header"><div><div className="card-title">Save current view</div><div className="card-subtitle">Keep these filters ready for your next visit.</div></div><button type="button" className="btn btn-ghost btn-sm" onClick={() => setViewDialog(false)} aria-label="Close"><X size={14} /></button></div><div className="dialog-body"><div className="form-group"><label className="form-label" htmlFor="saved-view-name">View name</label><input id="saved-view-name" className="form-input" value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="e.g. High-risk invoices" autoFocus required /></div><div className="saved-view-summary"><span>Search: <b>{query || "All records"}</b></span><span>Status: <b>{status}</b></span></div><div className="dialog-actions"><button type="button" className="btn btn-secondary" onClick={() => setViewDialog(false)}>Cancel</button><button type="submit" className="btn btn-primary">Save view</button></div></div></form></div>}
+      {viewDialog && <div className="dialog-backdrop" role="presentation" onClick={() => setViewDialog(false)}><form className="dialog saved-view-dialog" role="dialog" aria-modal="true" aria-label="Save view" onSubmit={saveView} onClick={(event) => event.stopPropagation()}><div className="dialog-header"><div><div className="card-title">Save current view</div><div className="card-subtitle">Keep these filters ready for your next visit.</div></div></div><div className="dialog-body"><div className="form-group"><label className="form-label" htmlFor="saved-view-name">View name</label><input id="saved-view-name" className="form-input" value={viewName} onChange={(event) => setViewName(event.target.value)} placeholder="e.g. High-risk invoices" autoFocus required /></div><div className="saved-view-summary"><span>Search: <b>{query || "All records"}</b></span><span>Status: <b>{status}</b></span></div><div className="dialog-actions"><button type="button" className="btn btn-secondary" onClick={() => setViewDialog(false)}>Cancel</button><button type="submit" className="btn btn-primary">Save view</button></div></div></form></div>}
     </div>
   );
 }

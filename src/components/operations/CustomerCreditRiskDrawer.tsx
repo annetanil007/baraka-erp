@@ -7,7 +7,6 @@ import {
   ShieldAlert,
   Send,
   Copy,
-  X,
   MessageSquare,
 } from "lucide-react";
 
@@ -96,9 +95,6 @@ export default function CustomerCreditRiskDrawer({
               {customer.name} ({customer.id}) · {customer.segment} Tier
             </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>

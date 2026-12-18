@@ -210,7 +210,6 @@ export default function PurchaseOrdersPage() {
                 <div className="card-title">New purchase order draft</div>
                 <div className="card-subtitle">Add the basic details for review.</div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)} aria-label="Close">Close</button>
             </div>
             <div className="dialog-body">
               <div className="form-group"><label className="form-label" htmlFor="po-supplier">Supplier</label><input id="po-supplier" name="supplier" className="form-input" required maxLength={120} autoFocus /></div>
@@ -234,7 +233,6 @@ export default function PurchaseOrdersPage() {
                 <div className="card-title">Purchase Order Details — {selectedOrder.id}</div>
                 <div className="card-subtitle">Contract commitments and fulfillment records</div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
             </div>
             <div className="dialog-body">
               {Object.entries(selectedOrder).map(([key, value]) => (

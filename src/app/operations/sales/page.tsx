@@ -195,7 +195,6 @@ export default function SalesPage() {
                   <div className="card-title">New sales order draft</div>
                   <div className="card-subtitle">Add the customer and estimated total. Checks are not connected here.</div>
                 </div>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
               </div>
               <div className="dialog-body">
                 <div className="form-group">
@@ -223,7 +222,6 @@ export default function SalesPage() {
                   <div className="card-title">Sales order details — {selectedOrder?.id}</div>
                   <div className="card-subtitle">Review the values saved in this browser. No business checks were run.</div>
                 </div>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
               </div>
               <div className="dialog-body">
                 {selectedOrder && Object.entries(selectedOrder).map(([key, value]) => (

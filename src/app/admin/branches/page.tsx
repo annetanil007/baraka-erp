@@ -118,7 +118,6 @@ export default function BranchesPage() {
                 <div className="card-title">{dialog === "view" ? selected?.name : dialog === "create" ? "Add branch" : "Edit branch"}</div>
                 <div className="card-subtitle">{dialog === "view" ? "Branch workspace details" : "Save a browser-only branch record for review."}</div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={closeDialog}>Close</button>
             </div>
             {dialog === "view" && selected ? (
               <div className="dialog-body">

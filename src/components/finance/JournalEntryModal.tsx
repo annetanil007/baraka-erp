@@ -58,9 +58,6 @@ export default function JournalEntryModal({
               Pre-posting audit for {entityType} <span className="mono-cell">{reference}</span>
             </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>

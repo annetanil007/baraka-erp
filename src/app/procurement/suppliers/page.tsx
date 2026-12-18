@@ -72,7 +72,6 @@ export default function SuppliersPage() {
         <form className="dialog" role="dialog" aria-modal="true" aria-label="Add supplier" onSubmit={addSupplier} onClick={(event) => event.stopPropagation()}>
           <div className="dialog-header">
             <div><div className="card-title">Add supplier</div><div className="card-subtitle">Create a local supplier record for review.</div></div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAddDialog(false)} aria-label="Close">Close</button>
           </div>
           <div className="dialog-body">
             <div className="form-group"><label className="form-label" htmlFor="supplier-name">Supplier name</label><input id="supplier-name" name="name" className="form-input" required maxLength={120} autoFocus /></div>

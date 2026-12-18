@@ -266,7 +266,6 @@ export default function CustomersPage() {
           <form className="dialog" role="dialog" aria-modal="true" aria-label="Add customer" onSubmit={addCustomer} onClick={(event) => event.stopPropagation()}>
             <div className="dialog-header">
               <div><div className="card-title">Add customer</div><div className="card-subtitle">Create a local account record.</div></div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAddDialog(false)} aria-label="Close">Close</button>
             </div>
             <div className="dialog-body">
               <div className="form-group"><label className="form-label" htmlFor="customer-name">Customer name</label><input id="customer-name" name="name" className="form-input" required maxLength={120} autoFocus /></div>

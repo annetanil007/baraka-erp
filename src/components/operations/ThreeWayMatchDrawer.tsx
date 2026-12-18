@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
-import { AlertTriangle, CheckCircle2, FileText, ArrowRight, X, ShieldAlert, Split } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, ArrowRight, ShieldAlert, Split } from "lucide-react";
 
 export type MatchRecord = {
   invoiceId: string;
@@ -58,9 +58,6 @@ export default function ThreeWayMatchDrawer({
               PO {record.poId} ↔ GRN {record.grnId} ↔ Invoice {record.invoiceId} ({record.supplier})
             </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 20 }}>

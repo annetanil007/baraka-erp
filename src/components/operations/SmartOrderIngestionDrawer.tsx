@@ -7,7 +7,6 @@ import {
   MessageSquare,
   ArrowRight,
   Boxes,
-  X,
 } from "lucide-react";
 
 export type ParsedOrderLine = {
@@ -113,9 +112,6 @@ export default function SmartOrderIngestionDrawer({
               The message is for reference. The line items below are fixed examples and are not extracted from the text.
             </div>
           </div>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            <X size={15} />
-          </button>
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>

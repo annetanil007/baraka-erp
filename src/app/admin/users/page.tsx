@@ -176,7 +176,6 @@ export default function UsersPage() {
                 <div className="card-title">{dialog === "create" ? "Add user draft" : "Edit directory entry"}</div>
                 <div className="card-subtitle">Save a local directory entry. This does not create a login or grant access.</div>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
             </div>
             <div className="dialog-body">
               <div className="form-group">
