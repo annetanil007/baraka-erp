@@ -53,17 +53,36 @@ export default function WhatsAppDirectoryPage() {
     setEditingContact(null);
   };
 
-  const sendTestPing = (c: DirectoryContact) => {
-    const cleanPhone = c.phone.replace(/[^0-9]/g, "");
-    const text = encodeURIComponent(
-      `Hello ${c.name}, this is a test notification from the Baraka Enterprise Management System. WhatsApp transaction dispatches are active for your account.`
-    );
-    window.open(`https://wa.me/${cleanPhone}?text=${text}`, "_blank");
+  const sendTestPing = async (contact: DirectoryContact) => {
+    const text = [
+      "Message draft for " + contact.name,
+      "",
+      "This is a test message preview. Verify the contact and content before use.",
+      "No message was sent.",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setToast("WhatsApp test draft copied. No message was sent.");
+    } catch {
+      setToast("Clipboard access is unavailable. Copy the preview manually.");
+    }
   };
-  const sendTestEmail = (c: DirectoryContact) => {
-    const subject = encodeURIComponent("Formal Baraka communication channel test");
-    const body = encodeURIComponent(`Dear ${c.name},\n\nThis is a formal test notification from Baraka Enterprise Management. Corporate email dispatches are active for your account.\n\nRegards,\nBaraka Operations Control`);
-    window.open(`mailto:${c.email}?subject=${subject}&body=${body}`, "_blank");
+
+  const sendTestEmail = async (contact: DirectoryContact) => {
+    const text = [
+      "Subject: Baraka communication channel test",
+      "",
+      "Dear " + contact.name + ",",
+      "",
+      "This is a test email preview. Verify the contact and content before use.",
+      "No email was sent.",
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setToast("Email test draft copied. No email was sent.");
+    } catch {
+      setToast("Clipboard access is unavailable. Copy the preview manually.");
+    }
   };
 
   return (
@@ -73,9 +92,9 @@ export default function WhatsAppDirectoryPage() {
           <div className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 6, color: "#25D366" }}>
             <MessageSquare size={14} /> Omni-Channel Communication Hub
           </div>
-          <h2 className="page-title">WhatsApp Directory & Automated Dispatch Setup</h2>
+          <h2 className="page-title">Contact directory & message drafts</h2>
           <p className="page-description">
-            Maintain verified WhatsApp numbers for Clients, Vendors, and Branch Managers. Approved orders & payments auto-route here.
+            Maintain contact details and copy draft messages for review. Messages are not sent from this page.
           </p>
         </div>
         <button
@@ -107,24 +126,24 @@ export default function WhatsAppDirectoryPage() {
       {/* Stats */}
       <div className="kpi-grid" style={{ marginBottom: 20 }}>
         <div className="kpi-card">
-          <div className="kpi-label">Verified Client Numbers</div>
+          <div className="kpi-label">Client contacts shown</div>
           <div className="kpi-value">{contacts.filter((c) => c.type === "Customer").length} Clients</div>
-          <div className="kpi-sub kpi-trend-up">Order & SOA routing active</div>
+          <div className="kpi-sub kpi-trend-up">Saved as browser-only contacts</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Vendor Procurement Dispatch</div>
+          <div className="kpi-label">Supplier contacts shown</div>
           <div className="kpi-value">{contacts.filter((c) => c.type === "Supplier").length} Suppliers</div>
-          <div className="kpi-sub">PO & remittance routing</div>
+          <div className="kpi-sub">Saved as browser-only contacts</div>
         </div>
         <div className="kpi-card">
           <div className="kpi-label">Dealers & Branch Managers</div>
           <div className="kpi-value">{contacts.filter((c) => c.type === "Branch").length} Locations</div>
-          <div className="kpi-sub">Warehouse pick-list alerts</div>
+          <div className="kpi-sub">No warehouse alerts are connected</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">API Gateway Status</div>
-          <div className="kpi-value" style={{ color: "var(--color-success)" }}>Connected</div>
-          <div className="kpi-sub">WhatsApp Cloud API & Direct</div>
+          <div className="kpi-label">Messaging connection</div>
+          <div className="kpi-value">Not connected</div>
+          <div className="kpi-sub">Messages can be copied as drafts only</div>
         </div>
       </div>
 
@@ -197,7 +216,7 @@ export default function WhatsAppDirectoryPage() {
                       : "Internal Warehouse Pick-Lists"}
                   </td>
                   <td>
-                    <span className="badge badge-success">Verified</span>
+                    <span className={"badge " + (c.status === "Active" ? "badge-success" : "badge-muted")}>{c.status}</span>
                   </td>
                   <td>
                     <div style={{ display: "flex", gap: 6 }}>
@@ -205,11 +224,11 @@ export default function WhatsAppDirectoryPage() {
                         type="button"
                         className="btn btn-secondary btn-sm"
                         onClick={() => sendTestPing(c)}
-                        title="Send test WhatsApp message"
+                        title="Copy a WhatsApp test draft"
                       >
-                        <Send size={12} style={{ color: "#25D366" }} /> Test Ping
+                        <Send size={12} style={{ color: "#25D366" }} /> Copy WhatsApp draft
                       </button>
-                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => sendTestEmail(c)} title="Open formal test email"><Mail size={12} style={{ color: "var(--color-accent)" }} /> Test Email</button>
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => sendTestEmail(c)} title="Copy a formal email test draft"><Mail size={12} style={{ color: "var(--color-accent)" }} /> Copy email draft</button>
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
@@ -311,7 +330,7 @@ export default function WhatsAppDirectoryPage() {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  Save Verified Number
+                  Save contact
                 </button>
               </div>
             </div>

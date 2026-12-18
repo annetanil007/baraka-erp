@@ -5,13 +5,9 @@ import { createPortal } from "react-dom";
 import { formatCurrency } from "@/lib/utils";
 import {
   MessageSquare,
-  Sparkles,
   ArrowRight,
   Boxes,
-  CheckCircle2,
-  AlertTriangle,
   X,
-  FileUp,
 } from "lucide-react";
 
 export type ParsedOrderLine = {
@@ -36,7 +32,8 @@ export default function SmartOrderIngestionDrawer({
   );
 
   const [customerName, setCustomerName] = useState("Falcon Industrial LLC");
-  const [parsedLines, setParsedLines] = useState<ParsedOrderLine[]>([
+  const [error, setError] = useState("");
+  const [parsedLines] = useState<ParsedOrderLine[]>([
     {
       sku: "IFA-441",
       name: "Industrial Filter Type A",
@@ -72,11 +69,13 @@ export default function SmartOrderIngestionDrawer({
   );
 
   const handleCreate = () => {
-    onOrderCreated({
-      customer: customerName,
-      amount: totalOrderValue,
-      items: parsedLines.length,
-    });
+    const customer = customerName.trim();
+    if (!customer || customer.length > 120 || totalOrderValue <= 0) {
+      setError("Enter a customer name and confirm the order estimate.");
+      return;
+    }
+    setError("");
+    onOrderCreated({ customer, amount: totalOrderValue, items: parsedLines.length });
   };
 
   useEffect(() => {
@@ -108,10 +107,10 @@ export default function SmartOrderIngestionDrawer({
           <div>
             <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <MessageSquare size={16} style={{ color: "var(--color-success)" }} />
-              Smart WhatsApp & Raw RFQ Order Ingestion
+              Review an order message
             </div>
             <div className="card-subtitle">
-              Instant AI extraction of Customer, SKUs, and inventory availability validation.
+              The message is for reference. The line items below are fixed examples and are not extracted from the text.
             </div>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
@@ -120,15 +119,18 @@ export default function SmartOrderIngestionDrawer({
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {error && <div className="alert-banner danger" role="alert">{error}</div>}
           {/* Input Area */}
           <div className="form-group">
             <label className="form-label" style={{ display: "flex", justifyContent: "space-between" }}>
-              <span>Paste Raw Order Text, WhatsApp Quote, or Email:</span>
-              <span style={{ fontSize: 11, color: "var(--color-accent)" }}>Auto-NLP extraction active</span>
+              <span>Order message for reference</span>
+              <span style={{ fontSize: 11, color: "var(--color-accent)" }}>Not parsed</span>
             </label>
             <textarea
               className="form-input"
               rows={4}
+              maxLength={5000}
+              aria-label="Order message for reference; it is not parsed"
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               placeholder="Paste unstructured customer message..."
@@ -138,18 +140,22 @@ export default function SmartOrderIngestionDrawer({
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div className="form-group">
-              <label className="form-label">Identified Customer Account</label>
+              <label className="form-label" htmlFor="smart-order-customer">Customer name</label>
               <input
+                id="smart-order-customer"
                 className="form-input"
+                maxLength={120}
+                required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Order Total Valuation</label>
+              <label className="form-label" htmlFor="smart-order-total">Example order total</label>
               <input
+                id="smart-order-total"
                 className="form-input"
-                disabled
+                readOnly
                 value={formatCurrency(totalOrderValue)}
                 style={{ fontWeight: 700, color: "var(--color-primary)" }}
               />
@@ -159,7 +165,7 @@ export default function SmartOrderIngestionDrawer({
           {/* Parsed Line Items Table with Inventory Check */}
           <div>
             <div className="section-heading" style={{ marginBottom: 8 }}>
-              Extracted Line Items & Live Warehouse Check
+              Example line items · no live stock check
             </div>
             <div className="table-container">
               <table className="data-table" style={{ fontSize: 12.5 }}>
@@ -167,10 +173,10 @@ export default function SmartOrderIngestionDrawer({
                   <tr>
                     <th>SKU & Product Name</th>
                     <th style={{ textAlign: "right" }}>Req. Qty</th>
-                    <th style={{ textAlign: "right" }}>Warehouse Stock</th>
+                    <th style={{ textAlign: "right" }}>Example stock</th>
                     <th style={{ textAlign: "right" }}>Unit Price</th>
                     <th style={{ textAlign: "right" }}>Subtotal</th>
-                    <th>Availability</th>
+                    <th>Example status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -185,7 +191,7 @@ export default function SmartOrderIngestionDrawer({
                       <td style={{ textAlign: "right", fontWeight: 600 }}>{line.requestedQty}</td>
                       <td style={{ textAlign: "right" }}>
                         <span style={{ color: line.availableStock >= line.requestedQty ? "var(--color-success)" : "var(--color-danger)" }}>
-                          {line.availableStock} on hand
+                          {line.availableStock} shown
                         </span>
                       </td>
                       <td style={{ textAlign: "right", fontFamily: "monospace" }}>{formatCurrency(line.unitPrice)}</td>
@@ -193,9 +199,7 @@ export default function SmartOrderIngestionDrawer({
                         {formatCurrency(line.requestedQty * line.unitPrice)}
                       </td>
                       <td>
-                        <span className="badge badge-success" style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                          <CheckCircle2 size={11} /> 100% Stocked
-                        </span>
+                        <span className="badge badge-muted">Example only</span>
                       </td>
                     </tr>
                   ))}
@@ -207,7 +211,7 @@ export default function SmartOrderIngestionDrawer({
           {/* Delivery Note */}
           <div style={{ background: "var(--color-surface-muted)", padding: 10, borderRadius: "var(--radius-md)", fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
             <Boxes size={15} style={{ color: "var(--color-primary)" }} />
-            <span>Delivery Instructions parsed: <strong>Deliver to Sharjah site by Thursday</strong>. Priority: Normal.</span>
+            <span>Example delivery note: <strong>Deliver to Sharjah site by Thursday</strong>. Priority: Normal.</span>
           </div>
 
           <div className="dialog-actions" style={{ borderTop: "1px solid var(--color-border)", paddingTop: 14 }}>
@@ -215,7 +219,7 @@ export default function SmartOrderIngestionDrawer({
               Cancel
             </button>
             <button type="button" className="btn btn-primary" onClick={handleCreate}>
-              Generate & Authorize Sales Order ({formatCurrency(totalOrderValue)}) <ArrowRight size={13} />
+              Save order draft ({formatCurrency(totalOrderValue)}) <ArrowRight size={13} />
             </button>
           </div>
         </div>

@@ -3,15 +3,9 @@
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
 import {
-  TrendingUp,
-  TrendingDown,
-  Clock,
-  ArrowRight,
   ShieldCheck,
   AlertCircle,
-  HelpCircle,
   BarChart3,
-  Calendar,
 } from "lucide-react";
 import {
   BarChart,
@@ -21,7 +15,6 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  ReferenceLine,
 } from "recharts";
 
 const cccTrend = [
@@ -58,7 +51,7 @@ export default function WorkingCapitalAnalytics() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 14 }}>
           <div>
             <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "var(--color-accent)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              <BarChart3 size={14} /> Institutional Working Capital & Liquidity Velocity
+              <BarChart3 size={14} /> Working capital review
             </div>
             <h3 style={{ fontSize: 18, fontWeight: 700, marginTop: 4, color: "var(--color-text-primary)" }}>
               Cash Conversion Cycle: <span style={{ color: currentCCC <= 60 ? "var(--color-success)" : "var(--color-warning)" }}>{currentCCC} Days</span>

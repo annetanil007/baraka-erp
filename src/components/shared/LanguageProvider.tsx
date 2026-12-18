@@ -10,8 +10,12 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      const stored = window.localStorage.getItem("baraka:language");
-      if (stored === "ar") setLanguage("ar");
+      try {
+        const stored = window.localStorage.getItem("baraka:language");
+        if (stored === "ar") setLanguage("ar");
+      } catch {
+        // Language preferences are optional when browser storage is unavailable.
+      }
     });
     return () => window.cancelAnimationFrame(frame);
   }, []);
@@ -19,7 +23,11 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = language;
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
-    window.localStorage.setItem("baraka:language", language);
+    try {
+      window.localStorage.setItem("baraka:language", language);
+    } catch {
+      // Keep the selected layout usable when browser storage is unavailable.
+    }
   }, [language]);
 
   return <LanguageContext.Provider value={{ language, toggleLanguage: () => setLanguage((current) => current === "en" ? "ar" : "en") }}>{children}</LanguageContext.Provider>;

@@ -5,7 +5,7 @@ import NextImage from "next/image";
 import { CheckCircle2, FileScan, LoaderCircle, Upload, WandSparkles } from "lucide-react";
 import Tesseract from "tesseract.js";
 
-type DetectedBill = { supplier: string; invoiceNumber: string; amount: string; stock: string };
+type DetectedBill = { supplier: string; invoiceNumber: string; amount: string; stock: string; poReference: string };
 
 function enhanceImage(source: HTMLImageElement, canvas: HTMLCanvasElement) {
   const maxWidth = 2200;
@@ -39,7 +39,7 @@ function extractBill(text: string): DetectedBill {
   const companyCandidates = lines.slice(0, 8).filter((line) => !ignored.test(line) && !/^\d[\d\s+().-]{5,}$/.test(line) && !/https?:|www\.|@/.test(line));
   const supplier = companyCandidates.sort((a, b) => b.length - a.length)[0] || "Review supplier name";
   const stock = lines.filter((line) => /\d/.test(line) && !ignored.test(line) && line !== supplier).slice(0, 8).join("\n");
-  return { supplier, invoiceNumber: invoiceMatch?.[1] || "Review invoice number", amount: (totalOnLine || String(Math.max(...amountCandidates, 0))).replace(/[, ]/g, "") || "0.00", stock: stock || "Review stock lines" };
+  return { supplier, invoiceNumber: invoiceMatch?.[1] || "Review invoice number", amount: (totalOnLine || String(Math.max(...amountCandidates, 0))).replace(/[, ]/g, "") || "0.00", stock: stock || "Review stock lines", poReference: "" };
 }
 
 export default function BillScanner({ onSaved }: { onSaved: (bill: DetectedBill) => void }) {
@@ -50,26 +50,48 @@ export default function BillScanner({ onSaved }: { onSaved: (bill: DetectedBill)
   const [progress, setProgress] = useState(0);
   const [rawText, setRawText] = useState("");
   const [confidence, setConfidence] = useState<number | null>(null);
-  const [bill, setBill] = useState<DetectedBill>({ supplier: "", invoiceNumber: "", amount: "", stock: "" });
+  const [bill, setBill] = useState<DetectedBill>({ supplier: "", invoiceNumber: "", amount: "", stock: "", poReference: "" });
 
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   const processBill = async (file: File) => {
+    const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+    if (!allowedTypes.has(file.type) || file.size === 0 || file.size > 8 * 1024 * 1024) {
+      setStatus("error");
+      setRawText("");
+      setConfidence(null);
+      setBill({ supplier: "", invoiceNumber: "", amount: "", stock: "", poReference: "" });
+      setPreviewUrl("");
+      setEnhancedUrl("");
+      return;
+    }
     setStatus("enhancing");
+    setBill({ supplier: "", invoiceNumber: "", amount: "", stock: "", poReference: "" });
+    setRawText("");
+    setConfidence(null);
+    setEnhancedUrl("");
+    setProgress(0);
     const sourceUrl = URL.createObjectURL(file);
     setPreviewUrl(sourceUrl);
     const source = new Image();
     source.src = sourceUrl;
-    await new Promise<void>((resolve, reject) => { source.onload = () => resolve(); source.onerror = () => reject(new Error("Image could not be loaded")); });
     try {
+      await new Promise<void>((resolve, reject) => { source.onload = () => resolve(); source.onerror = () => reject(new Error("Image could not be loaded")); });
+      if (source.naturalWidth * source.naturalHeight > 12_000_000) {
+        setPreviewUrl("");
+        setStatus("error");
+        return;
+      }
       const azurePayload = new FormData();
       azurePayload.append("file", file);
       const azureResponse = await fetch("/api/ocr/invoice", { method: "POST", body: azurePayload });
       if (azureResponse.ok) {
         const azureResult = await azureResponse.json() as { configured?: boolean; supplier?: string; invoiceNumber?: string; amount?: string; stock?: string; confidence?: number };
         if (azureResult.configured) {
-          setBill({ supplier: azureResult.supplier || "Review supplier name", invoiceNumber: azureResult.invoiceNumber || "Review invoice number", amount: azureResult.amount || "0.00", stock: azureResult.stock || "Review stock lines" });
-          setConfidence(azureResult.confidence || 98);
+          setBill({ supplier: azureResult.supplier || "Review supplier name", invoiceNumber: azureResult.invoiceNumber || "Review invoice number", amount: azureResult.amount || "0.00", stock: azureResult.stock || "Review stock lines", poReference: "" });
+          setConfidence(typeof azureResult.confidence === "number" && Number.isFinite(azureResult.confidence)
+            ? Math.max(0, Math.min(100, Math.round(azureResult.confidence)))
+            : null);
           setRawText("Azure Invoice Intelligence extracted structured invoice fields. Verify the draft before saving.");
           setStatus("ready");
           return;
@@ -77,6 +99,11 @@ export default function BillScanner({ onSaved }: { onSaved: (bill: DetectedBill)
       }
     } catch {
       // Fall back to local OCR when the remote analyzer is unavailable.
+      if (!source.complete || !source.naturalWidth) {
+        setPreviewUrl("");
+        setStatus("error");
+        return;
+      }
     }
     if (canvasRef.current) {
       enhanceImage(source, canvasRef.current);
@@ -92,7 +119,7 @@ export default function BillScanner({ onSaved }: { onSaved: (bill: DetectedBill)
           const sparse = await worker.recognize(sourceUrl);
           const combinedText = `${block.data.text}\n${sparse.data.text}`;
           setRawText(combinedText);
-          setConfidence(Math.round(((block.data.confidence || 0) + (sparse.data.confidence || 0)) / 2));
+          setConfidence(Math.max(0, Math.min(100, Math.round(((block.data.confidence || 0) + (sparse.data.confidence || 0)) / 2))));
           setBill(extractBill(combinedText));
           setStatus("ready");
         } finally {
@@ -117,13 +144,24 @@ export default function BillScanner({ onSaved }: { onSaved: (bill: DetectedBill)
   const update = (key: keyof DetectedBill, value: string) => setBill((current) => ({ ...current, [key]: value }));
   return <div className="scanner-card">
     <div className="scanner-intro"><div className="scanner-icon"><FileScan size={20} /></div><div><div className="card-title">Scan supplier bill</div><div className="card-subtitle">Upload a photo. We enhance it and read English or Arabic bills, then identify stock lines for review.</div></div></div>
-    <label className="upload-zone"><Upload size={20} /><strong>{status === "idle" ? "Choose a bill photo" : status === "scanning" ? `Reading bill... ${progress}%` : status === "enhancing" ? "Enhancing image..." : "Replace bill photo"}</strong><span>JPG, PNG or WEBP · best results with a flat, well-lit bill</span><input type="file" accept="image/*" onChange={(event) => { const file = event.target.files?.[0]; if (file) void processBill(file); }} /></label>
+    <label className="upload-zone"><Upload size={20} /><strong>{status === "idle" ? "Choose a bill photo" : status === "scanning" ? `Reading bill... ${progress}%` : status === "enhancing" ? "Enhancing image..." : "Replace bill photo"}</strong><span>JPG, PNG or WEBP · up to 8 MB · best results with a flat, well-lit bill</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void processBill(file); event.currentTarget.value = ""; }} /></label>
     <canvas ref={canvasRef} className="scanner-canvas" />
     {status === "scanning" && <div className="scanner-progress"><LoaderCircle size={15} className="spin" /> OCR is detecting English and Arabic text, supplier, totals and stock lines. This can take a moment...</div>}
     {status === "error" && <div className="alert-banner danger">The bill could not be read. Try a clearer, front-facing photo.</div>}
     {(status === "ready" || status === "error") && <div className="scanner-results">
       <div className="scanner-preview"><div className="section-heading">Enhanced scan</div>{(enhancedUrl || previewUrl) && <NextImage src={enhancedUrl || previewUrl} alt="Enhanced bill preview" width={900} height={1200} unoptimized />}</div>
-      <div className="scanner-fields"><div className="scanner-detected"><WandSparkles size={14} /> OCR draft · verify before saving {confidence !== null && <span className="badge badge-muted">{confidence}% confidence</span>}</div><div className="form-group"><label className="form-label">Supplier</label><input className="form-input" value={bill.supplier} onChange={(event) => update("supplier", event.target.value)} /></div><div className="grid-2"><div className="form-group"><label className="form-label">Invoice number</label><input className="form-input" value={bill.invoiceNumber} onChange={(event) => update("invoiceNumber", event.target.value)} /></div><div className="form-group"><label className="form-label">Total (AED)</label><input className="form-input" type="number" value={bill.amount} onChange={(event) => update("amount", event.target.value)} /></div></div><div className="form-group"><label className="form-label">Detected stock lines</label><textarea className="form-input" rows={5} value={bill.stock} onChange={(event) => update("stock", event.target.value)} /></div><button className="btn btn-primary" onClick={() => onSaved(bill)}><CheckCircle2 size={14} /> Save bill to invoices</button></div>
+      <div className="scanner-fields">
+        <div className="scanner-detected"><WandSparkles size={14} /> OCR draft · verify before saving {confidence !== null && <span className="badge badge-muted">{confidence}% confidence</span>}</div>
+        <div className="form-group"><label className="form-label" htmlFor="bill-supplier">Supplier</label><input id="bill-supplier" className="form-input" maxLength={120} value={bill.supplier} onChange={(event) => update("supplier", event.target.value)} /></div>
+        <div className="grid-2">
+          <div className="form-group"><label className="form-label" htmlFor="bill-invoice-number">Invoice number</label><input id="bill-invoice-number" className="form-input" maxLength={80} value={bill.invoiceNumber} onChange={(event) => update("invoiceNumber", event.target.value)} /></div>
+          <div className="form-group"><label className="form-label" htmlFor="bill-total">Total (AED)</label><input id="bill-total" className="form-input" type="number" min="0.01" max="1000000000" step="0.01" value={bill.amount} onChange={(event) => update("amount", event.target.value)} /></div>
+        </div>
+        <div className="form-group"><label className="form-label" htmlFor="bill-po-reference">Purchase order reference (if available)</label><input id="bill-po-reference" className="form-input" maxLength={80} value={bill.poReference} onChange={(event) => update("poReference", event.target.value)} placeholder="Enter the PO number to review a match" /></div>
+        <div className="form-group"><label className="form-label" htmlFor="bill-stock-lines">Detected stock lines</label><textarea id="bill-stock-lines" className="form-input" rows={5} maxLength={5000} value={bill.stock} onChange={(event) => update("stock", event.target.value)} /></div>
+        <button className="btn btn-primary" onClick={() => onSaved(bill)}><CheckCircle2 size={14} /> Save bill to invoices</button>
+        <small className="form-help">The reference is saved in this browser; no purchase order lookup or match runs.</small>
+      </div>
     </div>}
     {rawText && <details className="scanner-raw"><summary>View OCR text</summary><pre>{rawText}</pre></details>}
   </div>;

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { mockInvoices } from "@/lib/mock-data";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
-import { Plus, AlertCircle, Split, BookOpen, CheckCircle, Eye } from "lucide-react";
+import { Plus, AlertCircle, Split, BookOpen, CheckCircle, Search, Clock3, CircleCheck, WalletCards } from "lucide-react";
 import BillScanner from "@/components/operations/BillScanner";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import ThreeWayMatchDrawer, { MatchRecord } from "@/components/operations/ThreeWayMatchDrawer";
@@ -24,24 +24,44 @@ export default function InvoicesPage() {
   const [matchRecord, setMatchRecord] = useState<MatchRecord | null>(null);
   const [journalModal, setJournalModal] = useState<{ reference: string; lines: JournalLine[]; description: string } | null>(null);
   const [notification, setNotification] = useState("");
+  const [query, setQuery] = useState("");
+  const [invoiceFilter, setInvoiceFilter] = useState<"all" | "review" | "approved">("all");
+  const visibleInvoices = invoices.filter((invoice) => { const matchesText = `${invoice.id} ${invoice.supplier} ${invoice.poRef}`.toLowerCase().includes(query.toLowerCase()); const matchesFilter = invoiceFilter === "all" || (invoiceFilter === "review" ? invoice.status !== "Approved" : invoice.status === "Approved"); return matchesText && matchesFilter; });
+  const totalPayable = invoices.reduce((sum, invoice) => sum + invoice.amount, 0);
 
   const flagged = invoices.filter((inv) => inv.riskLevel === "Elevated" || inv.riskLevel === "High");
 
-  const saveBill = (bill: { supplier: string; invoiceNumber: string; amount: string }) => {
+  const saveBill = (bill: { supplier: string; invoiceNumber: string; amount: string; poReference: string }) => {
+    const supplier = bill.supplier.trim();
+    const invoiceNumber = bill.invoiceNumber.trim();
+    const amount = Number(bill.amount);
+    if (!supplier || supplier.length > 120 || !invoiceNumber || invoiceNumber.length > 80 ||
+      bill.poReference.length > 80 || !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
+      setNotification("Check the supplier, invoice number, and positive amount before saving.");
+      return;
+    }
+    if (invoices.some((invoice) => invoice.id.trim().toLowerCase() === invoiceNumber.toLowerCase())) {
+      setNotification("That invoice number already exists in this browser.");
+      return;
+    }
     setInvoices((current) => [{
-      id: bill.invoiceNumber,
-      supplier: bill.supplier,
-      amount: Number(bill.amount) || 0,
-      poRef: "Pending match",
+      id: invoiceNumber,
+      supplier,
+      amount,
+      poRef: bill.poReference.trim() || "Pending match",
       status: "Pending",
       riskLevel: "Medium",
       createdAt: new Date().toISOString()
     }, ...current]);
     setScannerOpen(false);
-    setNotification(`Invoice ${bill.invoiceNumber} recorded and queued for 3-way matching.`);
+    setNotification(`Invoice ${invoiceNumber} saved in this browser for review. No payment or ledger entry was created.`);
   };
 
   const open3WayMatch = (inv: typeof mockInvoices[number]) => {
+    if (!inv.poRef || inv.poRef === "Pending match") {
+      setNotification("Add a purchase order reference before opening an example comparison.");
+      return;
+    }
     // Generate realistic 3-way match data
     const isDiscrepant = inv.riskLevel === "High" || inv.riskLevel === "Elevated";
     const poQty = 100;
@@ -82,9 +102,9 @@ export default function InvoicesPage() {
   const handleResolve3Way = (action: string) => {
     if (!matchRecord) return;
     setInvoices((current) => current.map((inv) =>
-      inv.id === matchRecord.invoiceId ? { ...inv, status: "Approved", riskLevel: "Low" } : inv
+      inv.id === matchRecord.invoiceId ? { ...inv, status: action === "accept_ppv" ? "Approved" : "Under Review", riskLevel: action === "credit_note" ? "High" : "Low" } : inv
     ));
-    setNotification(`Audit Decision applied (${action}) for invoice ${matchRecord.invoiceId}. GL adjusted.`);
+    setNotification(`Review choice saved in this browser (${action}) for invoice ${matchRecord.invoiceId}. No payment or ledger entry was created.`);
     setMatchRecord(null);
   };
 
@@ -92,14 +112,11 @@ export default function InvoicesPage() {
     <div>
       <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
         <div>
-          <h2 className="page-title">Accounts Payable & Supplier Invoices</h2>
-          <p className="page-description">
-            Continuous 3-way validation comparing Purchase Orders, Warehouse GRNs, and Supplier Invoices.
-          </p>
+          <span className="invoice-eyebrow">FINANCE · ACCOUNTS PAYABLE</span><h2 className="page-title">Supplier invoices</h2><p className="page-description">Review bills against the purchase order and received goods before they move forward.</p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button className="btn btn-secondary btn-sm" onClick={() => setScannerOpen((c) => !c)}>
-            <Plus size={13} /> Scan Bill (OCR)
+            <Plus size={13} /> Add invoice
           </button>
         </div>
       </div>
@@ -123,26 +140,28 @@ export default function InvoicesPage() {
         </div>
       )}
 
-      <div className="card">
+      <section className="invoice-overview"><div className="invoice-overview-main"><span><WalletCards size={14} /> Invoice value</span><strong>{formatCurrency(totalPayable)}</strong><small>Across {invoices.length} supplier invoices</small></div><div><span><Clock3 size={14} /> Needs review</span><strong>{invoices.filter((invoice) => invoice.status !== "Approved").length}</strong><small>Check the bill and receipt</small></div><div><span><CircleCheck size={14} /> Approved</span><strong>{invoices.filter((invoice) => invoice.status === "Approved").length}</strong><small>Marked ready to continue</small></div><div><span><AlertCircle size={14} /> Mismatch flags</span><strong>{flagged.length}</strong><small>Review differences before approval</small></div></section>
+      <div className="invoice-section-heading"><div><h3>Invoice review</h3><p>Start with bills that need a check. Open the match details to compare quantities and prices.</p></div></div>
+      <section className="invoice-toolbar"><div className="invoice-filter-tabs" role="group" aria-label="Filter invoices"><button type="button" className={invoiceFilter === "all" ? "active" : ""} onClick={() => setInvoiceFilter("all")}>All invoices <span>{invoices.length}</span></button><button type="button" className={invoiceFilter === "review" ? "active" : ""} onClick={() => setInvoiceFilter("review")}>Needs review <span>{invoices.filter((invoice) => invoice.status !== "Approved").length}</span></button><button type="button" className={invoiceFilter === "approved" ? "active" : ""} onClick={() => setInvoiceFilter("approved")}>Approved <span>{invoices.filter((invoice) => invoice.status === "Approved").length}</span></button></div><div className="search-bar invoice-search"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search invoice, supplier, or PO" /></div><span>{visibleInvoices.length} invoices</span></section>
+      <div className="card invoice-table-card">
         <div className="table-container">
           <table className="data-table">
             <thead>
               <tr>
                 <th>Invoice</th>
                 <th>Supplier</th>
-                <th>Gross Total</th>
-                <th>PO Reference</th>
-                <th>Validation Status</th>
-                <th>Risk Exposure</th>
-                <th>Date Received</th>
-                <th>Institutional Controls</th>
+                <th>Amount</th>
+                <th>Order reference</th>
+                <th>Status</th>
+                <th>Attention</th>
+                <th>Next step</th>
               </tr>
             </thead>
             <tbody>
-              {invoices.map((inv) => (
+              {visibleInvoices.map((inv) => (
                 <tr key={inv.id}>
                   <td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 600 }}>{inv.id}</td>
-                  <td style={{ fontWeight: 500 }}>{inv.supplier}</td>
+                  <td><div className="invoice-supplier-cell"><strong>{inv.supplier}</strong><small>{formatDateTime(inv.createdAt)}</small></div></td>
                   <td style={{ fontWeight: 600, fontFamily: "monospace" }}>{formatCurrency(inv.amount)}</td>
                   <td style={{ fontFamily: "monospace", fontSize: 12, color: "var(--color-accent)" }}>
                     {inv.poRef}
@@ -150,34 +169,11 @@ export default function InvoicesPage() {
                   <td>
                     <span className={`badge ${STATUS_CLASS[inv.status] ?? "badge-muted"}`}>{inv.status}</span>
                   </td>
-                  <td>
-                    <span className={`badge ${RISK_CLASS[inv.riskLevel] ?? "badge-muted"}`}>{inv.riskLevel}</span>
-                  </td>
-                  <td style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-                    {formatDateTime(inv.createdAt)}
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        title="Open 3-Way Match Audit Breakdown"
-                        onClick={() => open3WayMatch(inv)}
-                      >
-                        <Split size={12} style={{ color: "var(--color-accent)" }} /> 3-Way Audit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        title="Simulate General Ledger Impact"
-                        onClick={() => previewGL(inv)}
-                      >
-                        <BookOpen size={12} /> GL Impact
-                      </button>
-                    </div>
-                  </td>
+                  <td><span className={`badge ${RISK_CLASS[inv.riskLevel] ?? "badge-muted"}`}>{inv.riskLevel === "Low" ? "No flag" : `${inv.riskLevel} flag`}</span></td>
+                  <td><div className="invoice-row-actions"><button type="button" className="btn btn-primary btn-sm" disabled={!inv.poRef || inv.poRef === "Pending match"} title={!inv.poRef || inv.poRef === "Pending match" ? "Add a purchase order reference before reviewing a match" : "Open an illustrative comparison; records are not connected"} onClick={() => open3WayMatch(inv)}><Split size={12} /> {inv.poRef === "Pending match" ? "Add PO reference" : "Review example match"}</button><button type="button" className="btn btn-ghost btn-sm" title="Open illustrative accounting preview" onClick={() => previewGL(inv)}><BookOpen size={13} /><span className="invoice-detail-action">Accounting</span></button></div></td>
                 </tr>
               ))}
+              {visibleInvoices.length === 0 && <tr><td colSpan={7}><div className="invoice-empty"><Search size={18} /><strong>No matching invoices</strong><span>Change your search or filter.</span></div></td></tr>}
             </tbody>
           </table>
         </div>
@@ -201,7 +197,7 @@ export default function InvoicesPage() {
           lines={journalModal.lines}
           onClose={() => setJournalModal(null)}
           onPost={() => {
-            setNotification(`GL Entry posted to immutable ledger for ${journalModal.reference}.`);
+            setNotification(`Illustrative accounting preview confirmed for ${journalModal.reference}; no ledger was changed.`);
           }}
         />
       )}

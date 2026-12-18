@@ -138,7 +138,7 @@ export default function Topbar() {
 
       {/* Right actions */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: 8 }}>
-        <button className="language-toggle" type="button" onClick={toggleLanguage} title={language === "en" ? "Switch to Arabic" : "التبديل إلى الإنجليزية"} aria-label={language === "en" ? "Switch to Arabic" : "Switch to English"}><Languages size={15} /><span>{language === "en" ? "العربية" : "English"}</span></button>
+        <button className="language-toggle" type="button" onClick={toggleLanguage} title={language === "en" ? "Switch layout to right-to-left; interface text remains English" : "Switch to left-to-right layout"} aria-label={language === "en" ? "Switch to Arabic right-to-left layout; interface text remains English" : "Switch to English left-to-right layout"}><Languages size={15} /><span>{language === "en" ? "العربية · RTL" : "English · LTR"}</span></button>
         <button className="notif-btn" title="Notifications" onClick={() => setPanel(panel === "notifications" ? null : "notifications")}>
           <Bell size={16} style={{ color: "var(--color-text-secondary)" }} />
           {workflowNotifications.length > 0 && <span className="notif-dot" />}

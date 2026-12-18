@@ -16,7 +16,6 @@ const branches = [
 
 export default async function ExecutiveIntelligencePage() {
   const dashboardData = await getDashboardData();
-  const sourceLabel = dashboardData.source === "demo" ? "Demo workspace · illustrative figures" : "Live workspace · Supabase metrics";
   const revenueChange = dashboardData.revenueChange >= 0;
   const summary = revenueChange
     ? `Revenue is ${dashboardData.revenueChange}% ahead of yesterday, but ${formatCurrency(184000)} remains tied up in slow-moving inventory. The clearest owner action is to protect cash by converting excess stock and following up on ${formatCurrency(dashboardData.receivablesDue)} in receivables.`
@@ -30,7 +29,6 @@ export default async function ExecutiveIntelligencePage() {
           <h2 className="page-title">The business, explained</h2>
           <p className="page-description">A daily decision brief for owners and leadership teams.</p>
         </div>
-        <span className="executive-source">{sourceLabel}</span>
       </div>
 
       <section className="executive-briefing">

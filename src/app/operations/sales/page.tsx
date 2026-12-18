@@ -3,12 +3,10 @@
 import { useState } from "react";
 import { mockSalesOrders } from "@/lib/mock-data";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
-import { Plus, AlertCircle, BookOpen, Eye, CheckCircle, MessageSquare, Send } from "lucide-react";
+import { Plus, AlertCircle, BookOpen, Eye, CheckCircle, MessageSquare, Search, Clock3, CircleCheck, ShoppingBag } from "lucide-react";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import JournalEntryModal, { JournalLine } from "@/components/finance/JournalEntryModal";
 import SmartOrderIngestionDrawer from "@/components/operations/SmartOrderIngestionDrawer";
-import TransactionDispatchModal, { DispatchParty } from "@/components/operations/TransactionDispatchModal";
-import { getWhatsAppNumber, defaultWhatsAppDirectory } from "@/lib/whatsapp-directory";
 
 const RISK_CLASS: Record<string, string> = {
   High: "priority-high", Medium: "priority-medium", Low: "priority-low",
@@ -24,88 +22,60 @@ export default function SalesPage() {
   const [selectedOrder, setSelectedOrder] = useState<typeof mockSalesOrders[number] | null>(null);
   const [smartIngestOpen, setSmartIngestOpen] = useState(false);
   const [journalModal, setJournalModal] = useState<{ reference: string; lines: JournalLine[]; description: string } | null>(null);
-  const [dispatchModal, setDispatchModal] = useState<{ reference: string; parties: DispatchParty[] } | null>(null);
   const [notification, setNotification] = useState("");
+  const [query, setQuery] = useState("");
+  const [orderFilter, setOrderFilter] = useState<"all" | "review" | "approved">("all");
+  const visibleOrders = orders.filter((order) => { const matchesText = `${order.id} ${order.customer}`.toLowerCase().includes(query.toLowerCase()); const matchesFilter = orderFilter === "all" || (orderFilter === "review" ? order.status !== "Approved" : order.status === "Approved"); return matchesText && matchesFilter; });
+  const orderTotal = orders.reduce((sum, order) => sum + order.amount, 0);
 
   const flagged = orders.filter((o) => o.riskLevel === "Medium" || o.riskLevel === "High");
 
   const saveOrder = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const customer = String(form.get("customer") || "New customer");
-    const amount = Number(form.get("amount") || 0);
-    const newId = `ORD-2026-${String(1204 + orders.length).padStart(5, "0")}`;
+    const customer = String(form.get("customer") || "").trim();
+    const amount = Number(form.get("amount"));
+    const items = Number(form.get("items"));
+    if (!customer || customer.length > 120 || !Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000 ||
+      !Number.isInteger(items) || items < 1 || items > 1000) {
+      setNotification("Enter a customer name, a positive amount, and an item count from 1 to 1,000.");
+      return;
+    }
+    const newId = "DRAFT-SO-" + crypto.randomUUID().slice(0, 8).toUpperCase();
     const newOrder = {
       id: newId,
       customer,
       amount,
-      items: 1,
+      items,
       status: "Under Review" as const,
-      riskLevel: "Low" as const,
+      riskLevel: "Not assessed",
       createdAt: new Date().toISOString(),
     };
     setOrders((current) => [newOrder, ...current]);
     setDialog(null);
-    setNotification(`Sales Order ${newId} created and passed through automated credit validation.`);
-  };
-
-  const authorizeOrder = (order: typeof mockSalesOrders[number]) => {
-    setOrders((current) =>
-      current.map((o) => (o.id === order.id ? { ...o, status: "Approved" } : o))
-    );
-
-    const clientContact = defaultWhatsAppDirectory.find((c) => c.name.toLowerCase().includes(order.customer.toLowerCase())) || {
-      phone: "+971501234567",
-      email: "orders@falcon.ae",
-    };
-    const warehouseContact = defaultWhatsAppDirectory.find((c) => c.type === "Branch") || {
-      phone: "+971501112233",
-      email: "logistics@baraka.ae",
-    };
-
-    const netAmount = Math.round(order.amount / 1.05);
-    const vatAmount = order.amount - netAmount;
-
-    // Build Formal Multi-Party Parties
-    const parties: DispatchParty[] = [
-      {
-        role: "Client",
-        name: order.customer,
-        phone: clientContact.phone,
-        email: clientContact.email,
-        whatsAppText: `*BARAKA HOLDING | OFFICIAL ORDER CONFIRMATION*\n\nDear Commercial Department,\n\nWe hereby confirm authorized execution of Sales Order *${order.id}* for *${order.customer}*.\n\n*Financial Summary:*\n• Subtotal (Excl. VAT): AED ${netAmount.toLocaleString()}\n• Standard VAT (5%): AED ${vatAmount.toLocaleString()}\n• *Total Contract Value: AED ${order.amount.toLocaleString()}*\n\n*Logistics:*\n• Scope: ${order.items} Line Item(s)\n• Staging: Jebel Ali Central Distribution Depot\n• Fulfillment Window: Within 48 Hours\n\n*Tax Registration:*\nTRN: 100294827100003\n\nKind regards,\nCommercial Sales & Order Administration\nBaraka Enterprise Management`,
-        emailSubject: `OFFICIAL ORDER CONFIRMATION: Commercial Sales Order ${order.id} — Baraka Holding`,
-        emailBody: `Dear Procurement & Finance Team,\n\nRE: OFFICIAL COMMERCIAL SALES ORDER CONFIRMATION — REF: ${order.id}\n\nWe have the honor to confirm that Commercial Sales Order ${order.id} has been formally authorized and released for warehouse fulfillment.\n\nCOMMERCIAL & TAX BREAKDOWN:\n=======================================================\nClient Account:      ${order.customer}\nSales Order Ref:     ${order.id}\nDate of Issue:       ${new Date().toLocaleDateString("en-GB")}\nCurrency:            United Arab Emirates Dirham (AED)\n\nNet Commercial Sum:  AED ${netAmount.toLocaleString()}\nStandard VAT (5%):   AED ${vatAmount.toLocaleString()}\nTotal Payable Value: AED ${order.amount.toLocaleString()}\nTax Registration:    TRN 100294827100003\nPayment Terms:       Agreed Commercial Credit Terms\n=======================================================\n\nFULFILLMENT & DISPATCH ADVICE:\nYour consignment is scheduled for release from the Jebel Ali Central Hub within 48 business hours. Delivery notes and electronic tax invoices will accompany the shipment.\n\nShould you require consignment tracking or documentation amendments, please contact our logistics team.\n\nSincerely,\n\nCommercial Director\nBaraka Holding Group\nDubai, United Arab Emirates\nEmail: commercial@baraka.ae | Web: baraka-erp.vercel.app`,
-      },
-      {
-        role: "Warehouse",
-        name: "Main Jebel Ali Distribution Hub",
-        phone: warehouseContact.phone,
-        email: warehouseContact.email,
-        whatsAppText: `*BARAKA WAREHOUSE DISPATCH & LOADING DIRECTIVE*\n\nDirective Ref: *DISP-${order.id}*\nAuthorized Order: *${order.id}*\nConsignee: *${order.customer}*\nAuthorized Total: *AED ${order.amount.toLocaleString()}*\n\nAction: Initiate stock picking and staging. Issue Gate Pass upon driver arrival.`,
-        emailSubject: `WAREHOUSE DIRECTIVE: Picking, Staging & Dispatch Authorization — Order ${order.id}`,
-        emailBody: `To: Duty Warehouse Manager & Dispatch Supervisors\nFrom: Commercial Operations Control\nSubject: Warehouse Dispatch Directive — Order ${order.id}\n\nPlease be advised that Sales Order ${order.id} for account ${order.customer} has cleared commercial risk and credit control authorization.\n\nEXECUTION INSTRUCTIONS:\n1. Pull staged inventory as per Order SKU Schedule.\n2. Verify batch numbers and inspection seals.\n3. Prepare dual-copy Delivery Advice and verify commercial Gate Pass.\n\nAuthorized Value: AED ${order.amount.toLocaleString()}\nPriority: Standard Express Dispatch (48hr SLA)\n\nOperations Control Desk\nBaraka Enterprise Management`,
-      },
-    ];
-
-    setDispatchModal({ reference: order.id, parties });
-    setNotification(`Order ${order.id} authorized. WhatsApp and Corporate Email notices ready.`);
+    setNotification("Sales order draft " + newId + " saved in this browser for review.");
   };
 
   const handleSmartOrderCreated = (order: { customer: string; amount: number; items: number }) => {
-    const newId = `ORD-2026-${String(1204 + orders.length).padStart(5, "0")}`;
+    const customer = order.customer.trim();
+    if (!customer || customer.length > 120 || !Number.isFinite(order.amount) || order.amount <= 0 ||
+      !Number.isInteger(order.items) || order.items < 1 || order.items > 1000) {
+      setNotification("Check the customer, item count, and positive order total before saving.");
+      return;
+    }
+    const newId = "DRAFT-RFQ-" + crypto.randomUUID().slice(0, 8).toUpperCase();
     const created = {
       id: newId,
-      customer: order.customer,
+      customer,
       amount: order.amount,
       items: order.items,
-      status: "Approved" as const,
-      riskLevel: "Low" as const,
+      status: "Under Review" as const,
+      riskLevel: "Not assessed",
       createdAt: new Date().toISOString(),
     };
     setOrders((current) => [created, ...current]);
     setSmartIngestOpen(false);
-    authorizeOrder(created);
+    setNotification("Order draft " + newId + " saved in this browser. No stock, credit, or tax checks were run.");
   };
 
   const previewGL = (order: typeof mockSalesOrders[number]) => {
@@ -130,9 +100,9 @@ export default function SalesPage() {
     <div>
       <div className="page-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
         <div>
-          <h2 className="page-title">Commercial Sales Orders & Multi-Channel Dispatch</h2>
+          <h2 className="page-title">Sales orders</h2>
           <p className="page-description">
-            Zero-entry WhatsApp ingestion, formal corporate email confirmations, and automated double-entry GL posting.
+            Review sales orders and prepare drafts. This workspace does not run stock, credit, tax, or dispatch checks.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -153,7 +123,7 @@ export default function SalesPage() {
         </div>
       </div>
 
-      {notification && !dispatchModal && (
+      {notification && (
         <div className="toast" role="status">
           <CheckCircle size={15} /> {notification}
           <button type="button" onClick={() => setNotification("")}>Dismiss</button>
@@ -165,13 +135,19 @@ export default function SalesPage() {
         <div className="alert-banner warning" style={{ marginBottom: 20 }}>
           <AlertCircle size={15} style={{ flexShrink: 0 }} />
           <div>
-            <strong>{flagged.length} sales orders require review.</strong> Unusual velocity patterns identified.
-            Falcon Industrial LLC placed multiple high-value orders within 2 hours, exceeding normal credit limits.
+            <strong>{flagged.length} sales orders require review.</strong> Some orders have an elevated risk flag. Open an order to review its details before taking action.
           </div>
         </div>
       )}
 
-      <div className="card">
+      <section className="sales-overview">
+        <div className="sales-overview-main"><span><ShoppingBag size={14} /> Sales this period</span><strong>{formatCurrency(orderTotal)}</strong><small>Across {orders.length} orders in this workspace</small></div>
+        <div><span><Clock3 size={14} /> Waiting for review</span><strong>{orders.filter((order) => order.status !== "Approved").length}</strong><small>Check order details before approval</small></div>
+        <div><span><CircleCheck size={14} /> Approved</span><strong>{orders.filter((order) => order.status === "Approved").length}</strong><small>Orders marked approved</small></div>
+      </section>
+      <div className="sales-list-heading"><div><h3>Orders</h3><p>Find an order, understand its status, and choose the next step.</p></div></div>
+      <section className="sales-toolbar"><div className="sales-filter-tabs" role="group" aria-label="Filter sales orders"><button type="button" className={orderFilter === "all" ? "active" : ""} onClick={() => setOrderFilter("all")}>All orders <span>{orders.length}</span></button><button type="button" className={orderFilter === "review" ? "active" : ""} onClick={() => setOrderFilter("review")}>Needs review <span>{orders.filter((order) => order.status !== "Approved").length}</span></button><button type="button" className={orderFilter === "approved" ? "active" : ""} onClick={() => setOrderFilter("approved")}>Approved <span>{orders.filter((order) => order.status === "Approved").length}</span></button></div><div className="search-bar sales-search"><Search size={14} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search customer or order number" /></div><span className="sales-count">{visibleOrders.length} orders</span></section>
+      <div className="card sales-table-card">
         <div className="table-container">
           <table className="data-table">
             <thead>
@@ -179,79 +155,27 @@ export default function SalesPage() {
                 <th>Order</th>
                 <th>Customer</th>
                 <th>Order Value</th>
-                <th>Items</th>
                 <th>Status</th>
-                <th>Risk Evaluation</th>
-                <th>Timestamp</th>
-                <th>Institutional Actions</th>
+                <th>Risk</th>
+                <th>Next step</th>
               </tr>
             </thead>
             <tbody>
-              {orders.map((o) => (
+              {visibleOrders.map((o) => (
                 <tr key={o.id}>
                   <td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 600 }}>{o.id}</td>
-                  <td style={{ fontWeight: 500 }}>{o.customer}</td>
+                  <td><div className="sales-customer-cell"><strong>{o.customer}</strong><small>{o.items} item{o.items === 1 ? "" : "s"} · {formatDateTime(o.createdAt)}</small></div></td>
                   <td style={{ fontWeight: 600, fontFamily: "monospace" }}>{formatCurrency(o.amount)}</td>
-                  <td style={{ color: "var(--color-text-muted)" }}>{o.items}</td>
-                  <td>
-                    <span className={`badge ${STATUS_CLASS[o.status] ?? "badge-muted"}`}>{o.status}</span>
-                  </td>
-                  <td>
-                    <span className={`badge ${RISK_CLASS[o.riskLevel] ?? "badge-muted"}`}>{o.riskLevel}</span>
-                  </td>
-                  <td style={{ fontSize: 12, color: "var(--color-text-muted)" }}>
-                    {formatDateTime(o.createdAt)}
-                  </td>
-                  <td>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      {o.status !== "Approved" && (
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          style={{ background: "#25D366", color: "#fff", border: "none" }}
-                          onClick={() => authorizeOrder(o)}
-                          title="Authorize Order & Open Formal Multi-Channel Dispatch (WhatsApp + Email)"
-                        >
-                          <Send size={11} /> Authorize & Dispatch
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={() => { setSelectedOrder(o); setDialog("view"); }}
-                      >
-                        <Eye size={12} /> View
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        title="Simulate General Ledger Impact"
-                        onClick={() => previewGL(o)}
-                      >
-                        <BookOpen size={12} /> GL
-                      </button>
-                    </div>
-                  </td>
+                    <td><span className={`badge ${STATUS_CLASS[o.status] ?? "badge-muted"}`}>{o.status}</span></td>
+                  <td><span className={`badge ${RISK_CLASS[o.riskLevel] ?? "badge-muted"}`}>{o.riskLevel}</span></td>
+                  <td><div className="sales-row-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={() => { setSelectedOrder(o); setDialog("view"); }}><Eye size={12} /> {o.status === "Approved" ? "View order" : "Review order"}</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => previewGL(o)} title="Open an illustrative accounting preview"><BookOpen size={12} /> Accounting</button></div></td>
                 </tr>
               ))}
+              {visibleOrders.length === 0 && <tr><td colSpan={6}><div className="sales-empty"><Search size={18} /><strong>No matching orders</strong><span>Try another search or filter.</span></div></td></tr>}
             </tbody>
           </table>
         </div>
       </div>
-
-      {/* Multi-Channel Formal Dispatch Modal */}
-      {dispatchModal && (
-        <TransactionDispatchModal
-          transactionType="Sales Order"
-          reference={dispatchModal.reference}
-          parties={dispatchModal.parties}
-          onClose={() => setDispatchModal(null)}
-          onDispatched={() => {
-            setNotification(`Formal multi-channel dispatches executed for Order ${dispatchModal.reference}.`);
-            setDispatchModal(null);
-          }}
-        />
-      )}
 
       {/* Smart Order Ingestion Drawer */}
       {smartIngestOpen && (
@@ -268,23 +192,27 @@ export default function SalesPage() {
             <form className="dialog" role="dialog" aria-modal="true" onSubmit={saveOrder} onClick={(e) => e.stopPropagation()}>
               <div className="dialog-header">
                 <div>
-                  <div className="card-title">New Commercial Sales Order</div>
-                  <div className="card-subtitle">Creates an authorized order subject to automated credit and inventory availability checks.</div>
+                  <div className="card-title">New sales order draft</div>
+                  <div className="card-subtitle">Add the customer and estimated total. Checks are not connected here.</div>
                 </div>
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
               </div>
               <div className="dialog-body">
                 <div className="form-group">
-                  <label className="form-label" htmlFor="order-customer">Customer Account</label>
+                  <label className="form-label" htmlFor="order-customer">Customer name</label>
                   <input id="order-customer" name="customer" className="form-input" placeholder="e.g. Falcon Industrial LLC" required autoFocus />
                 </div>
                 <div className="form-group">
-                  <label className="form-label" htmlFor="order-amount">Contract Order Total (AED)</label>
-                  <input id="order-amount" name="amount" className="form-input" type="number" min="0" step="0.01" placeholder="0.00" required />
+                  <label className="form-label" htmlFor="order-amount">Estimated order total (AED)</label>
+                  <input id="order-amount" name="amount" className="form-input" type="number" min="0.01" max="1000000000" step="0.01" placeholder="0.00" required />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="order-items">Number of line items</label>
+                  <input id="order-items" name="items" className="form-input" type="number" min="1" max="1000" step="1" placeholder="1" required />
                 </div>
                 <div className="dialog-actions">
                   <button type="button" className="btn btn-secondary" onClick={() => setDialog(null)}>Cancel</button>
-                  <button className="btn btn-primary" type="submit">Submit & Validate Order</button>
+                  <button className="btn btn-primary" type="submit">Save order draft</button>
                 </div>
               </div>
             </form>
@@ -292,10 +220,10 @@ export default function SalesPage() {
             <div className="dialog" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
               <div className="dialog-header">
                 <div>
-                  <div className="card-title">Commercial Order Audit — {selectedOrder?.id}</div>
-                  <div className="card-subtitle">Comprehensive order verification records</div>
+                  <div className="card-title">Sales order details — {selectedOrder?.id}</div>
+                  <div className="card-subtitle">Review the values saved in this browser. No business checks were run.</div>
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setDialog(null)}>Close</button>
               </div>
               <div className="dialog-body">
                 {selectedOrder && Object.entries(selectedOrder).map(([key, value]) => (
@@ -305,7 +233,7 @@ export default function SalesPage() {
                   </div>
                 ))}
                 <div className="dialog-actions">
-                  <button className="btn btn-primary" onClick={() => setDialog(null)}>Done</button>
+                  <button type="button" className="btn btn-primary" onClick={() => setDialog(null)}>Close</button>
                 </div>
               </div>
             </div>
@@ -322,7 +250,7 @@ export default function SalesPage() {
           lines={journalModal.lines}
           onClose={() => setJournalModal(null)}
           onPost={() => {
-            setNotification(`Revenue & COGS entry posted to general ledger for ${journalModal.reference}.`);
+            setNotification(`Illustrative journal preview confirmed for ${journalModal.reference}; no ledger was changed.`);
           }}
         />
       )}

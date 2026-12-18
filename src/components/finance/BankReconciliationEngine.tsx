@@ -5,11 +5,6 @@ import { formatCurrency } from "@/lib/utils";
 import {
   Landmark,
   CheckCircle2,
-  AlertTriangle,
-  ArrowRight,
-  Sparkles,
-  Split,
-  FileSpreadsheet,
   Check,
   RefreshCw,
 } from "lucide-react";
@@ -101,7 +96,7 @@ export default function BankReconciliationEngine() {
     setFeed((current) =>
       current.map((item) => (item.id === id ? { ...item, status: "reconciled" } : item))
     );
-    setToast(`Bank transaction ${id} reconciled to General Ledger.`);
+    setToast(`Bank transaction ${id} marked reviewed in this browser. No bank or ledger record changed.`);
   };
 
   const reconcileAllMatches = () => {
@@ -110,7 +105,7 @@ export default function BankReconciliationEngine() {
         item.status === "matched" || item.status === "partial" ? { ...item, status: "reconciled" } : item
       )
     );
-    setToast(`Auto-reconciled 4 transactions. General ledger cash account updated.`);
+    setToast(`Suggested matches marked reviewed in this browser. No bank or ledger record changed.`);
   };
 
   return (
@@ -119,13 +114,13 @@ export default function BankReconciliationEngine() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
         <div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "var(--color-primary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            <Landmark size={14} /> Autonomous Bank Statement Reconciliation
+            <Landmark size={14} /> Bank transaction review
           </div>
           <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: 4 }}>
-            Bank Feed & Electronic Clearing (Emirates NBD Main Account)
+            Suggested bank statement matches
           </h3>
           <p style={{ fontSize: 12.5, color: "var(--color-text-secondary)", marginTop: 2 }}>
-            AI parses statement descriptions, matches open AR/AP items, and auto-proposes bank-charge adjustments.
+            Review suggested matches and fees. No bank connection or general ledger posting is active here.
           </p>
         </div>
 
@@ -139,7 +134,7 @@ export default function BankReconciliationEngine() {
             onClick={reconcileAllMatches}
             disabled={reconciledCount === feed.length}
           >
-            <Check size={13} /> Accept All High-Confidence Matches
+            <Check size={13} /> Mark suggested matches reviewed
           </button>
         </div>
       </div>
@@ -154,7 +149,7 @@ export default function BankReconciliationEngine() {
       {/* KPI Stats */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, margin: "16px 0" }}>
         <div className="card" style={{ padding: 12, background: "var(--color-surface-muted)" }}>
-          <span style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Auto-Match Rate</span>
+          <span style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Suggested match rate</span>
           <div style={{ fontSize: 18, fontWeight: 700, color: "var(--color-success)", marginTop: 4 }}>
             {matchRate}% Confidence
           </div>
@@ -166,9 +161,9 @@ export default function BankReconciliationEngine() {
           </div>
         </div>
         <div className="card" style={{ padding: 12, background: "var(--color-surface-muted)" }}>
-          <span style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Bank Fee Handling</span>
+          <span style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Fee suggestion</span>
           <div style={{ fontSize: 18, fontWeight: 700, color: "var(--color-accent)", marginTop: 4 }}>
-            Auto-Split to GL 6120
+            Review before posting
           </div>
         </div>
       </div>

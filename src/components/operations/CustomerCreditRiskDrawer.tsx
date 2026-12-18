@@ -38,16 +38,27 @@ export default function CustomerCreditRiskDrawer({
   onToggleHold: (customerId: string, nextStatus: boolean) => void;
 }) {
   const [copied, setCopied] = useState(false);
-  const [statementSent, setStatementSent] = useState(false);
+  const [noticePrepared, setNoticePrepared] = useState(false);
 
   const utilizationRate = customer.creditLimit > 0
     ? Math.round((customer.currentBalance / customer.creditLimit) * 100)
     : 0;
 
-  // Ready-to-send payment demand message
-  const paymentDemandText = `Dear Finance Team at ${customer.name},\n\nThis is an automated Statement of Account notice from Baraka Holding.\n\nYour current outstanding balance is AED ${customer.currentBalance.toLocaleString()}, with AED ${customer.overdueBalance.toLocaleString()} exceeding your agreed 30-day payment terms.\n\nPlease remit payment or provide swift confirmation today to avoid temporary hold on new pending shipments.\n\nThank you,\nFinance & Credit Control Department`;
+  const paymentDemandText = [
+    "Dear Finance Team at " + customer.name + ",",
+    "",
+    "Please review this account summary and contact us if any detail needs correction.",
+    "",
+    "Outstanding balance: AED " + customer.currentBalance.toLocaleString(),
+    "Overdue balance: AED " + customer.overdueBalance.toLocaleString(),
+    "",
+    "Please verify the balances, agreed terms, and recipient before sending.",
+    "",
+    "Regards,",
+    "Accounts Team",
+  ].join("\n");
 
-  const copyToClipboard = () => {
+    const copyToClipboard = () => {
     navigator.clipboard.writeText(paymentDemandText);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
@@ -79,7 +90,7 @@ export default function CustomerCreditRiskDrawer({
           <div>
             <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <ShieldAlert size={16} style={{ color: customer.creditHoldActive ? "var(--color-danger)" : "var(--color-warning)" }} />
-              Dynamic Credit Risk & Debt Aging Profile
+              Account balance review
             </div>
             <div className="card-subtitle">
               {customer.name} ({customer.id}) · {customer.segment} Tier
@@ -171,8 +182,8 @@ export default function CustomerCreditRiskDrawer({
               </strong>
               <p style={{ fontSize: 11.5, color: "var(--color-text-secondary)", marginTop: 2 }}>
                 {customer.creditHoldActive
-                  ? "All warehouse dispatches and new Sales Orders are automatically blocked."
-                  : "Sales reps may book standard orders up to the remaining credit limit."}
+                  ? "Credit hold is shown for this account. Order creation and dispatch are not blocked here."
+                  : "Credit status is shown for review; order limits are not enforced here."}
               </p>
             </div>
             <button
@@ -189,7 +200,7 @@ export default function CustomerCreditRiskDrawer({
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <div style={{ fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
                 <MessageSquare size={14} style={{ color: "var(--color-success)" }} />
-                Instant Statement & WhatsApp Payment Demand
+                Account statement draft
               </div>
               <button
                 type="button"
@@ -214,9 +225,9 @@ export default function CustomerCreditRiskDrawer({
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                onClick={() => setStatementSent(true)}
+                onClick={() => setNoticePrepared(true)}
               >
-                <Send size={12} /> {statementSent ? "Notice Prepared" : "Prepare Demand Notice"}
+                <Send size={12} /> {noticePrepared ? "Draft prepared" : "Prepare notice draft"}
               </button>
             </div>
           </div>

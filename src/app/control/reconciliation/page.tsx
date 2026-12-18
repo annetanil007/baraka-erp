@@ -8,9 +8,6 @@ import BankReconciliationEngine from "@/components/finance/BankReconciliationEng
 
 export default function ReconciliationPage() {
   const [activeTab, setActiveTab] = useState<"bank" | "procurement">("bank");
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [assignedReviewers, setAssignedReviewers] = useState<Record<string, string>>({});
-  const [message, setMessage] = useState("");
 
   const discrepancies = mockPurchaseOrders.filter(
     (po) => po.orderedQty !== po.receivedQty || po.receivedQty !== po.invoicedQty
@@ -19,9 +16,9 @@ export default function ReconciliationPage() {
   return (
     <div>
       <div className="page-header">
-        <h2 className="page-title">Autonomous Reconciliation & Clearing</h2>
+        <h2 className="page-title">Reconciliation review</h2>
         <p className="page-description">
-          Continuous AI reconciliation across bank feeds, purchase orders, goods receipts, and invoices.
+          Review suggested bank matches and compare purchase, receipt, and invoice quantities. No ledger entries are changed here.
         </p>
       </div>
 

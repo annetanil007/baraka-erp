@@ -3,8 +3,8 @@ import ModulePage from "@/components/shared/ModulePage";
 export default function Page() {
   return <ModulePage
     title="Cost of Goods Sold"
-    description="Posted inventory costs recognized against sales, with traceable source movements."
-    actionLabel="Post COGS"
+    description="Review the cost-of-sales records shown in this workspace. This screen does not post accounting entries."
+    actionLabel="Prepare COGS review"
     stats={[
       { label: "This month", value: "AED 1.94M" },
       { label: "Gross margin", value: "AED 1.90M", tone: "success" },

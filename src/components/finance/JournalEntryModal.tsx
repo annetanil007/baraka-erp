@@ -28,14 +28,14 @@ export default function JournalEntryModal({
   onClose,
   onPost,
 }: JournalEntryProps) {
-  const [posted, setPosted] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
 
   const totalDebit = lines.reduce((acc, l) => acc + l.debit, 0);
   const totalCredit = lines.reduce((acc, l) => acc + l.credit, 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01;
 
   const handlePost = () => {
-    setPosted(true);
+    setConfirmed(true);
     if (onPost) onPost();
   };
 
@@ -52,7 +52,7 @@ export default function JournalEntryModal({
           <div>
             <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <BookOpen size={16} style={{ color: "var(--color-primary)" }} />
-              General Ledger Impact Simulation
+              Accounting preview
             </div>
             <div className="card-subtitle">
               Pre-posting audit for {entityType} <span className="mono-cell">{reference}</span>
@@ -65,7 +65,7 @@ export default function JournalEntryModal({
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ fontSize: 13, color: "var(--color-text-secondary)", background: "var(--color-surface-muted)", padding: 10, borderRadius: "var(--radius-md)" }}>
-            <strong>Transaction Summary:</strong> {description}
+            <strong>Transaction summary:</strong> {description}<br />This arithmetic preview does not post to a ledger or validate tax treatment.
           </div>
 
           <div className="table-container">
@@ -116,14 +116,14 @@ export default function JournalEntryModal({
           }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: isBalanced ? "var(--color-success)" : "var(--color-danger)" }}>
               {isBalanced ? <ShieldCheck size={16} /> : <X size={16} />}
-              <strong>{isBalanced ? "Zero-Tolerance Ledger Balance Verified (DR = CR)" : "Imbalance Detected: General Ledger requires zero net delta"}</strong>
+              <strong>{isBalanced ? "Preview balanced (debits equal credits)" : "Preview has a debit and credit difference"}</strong>
             </div>
             <span className="tag" style={{ fontSize: 11 }}>Double-Entry Rule 101</span>
           </div>
 
-          {posted && (
+          {confirmed && (
             <div className="action-confirmation" role="status">
-              <CheckCircle size={15} /> Journal entry posted to immutable ledger for {reference}.
+              <CheckCircle size={15} /> Preview confirmed for {reference}.
             </div>
           )}
 
@@ -134,10 +134,10 @@ export default function JournalEntryModal({
             <button
               type="button"
               className="btn btn-primary"
-              disabled={!isBalanced || posted}
+              disabled={!isBalanced || confirmed}
               onClick={handlePost}
             >
-              {posted ? "Posted to Ledger" : "Confirm & Post to Ledger"}
+              {confirmed ? "Preview confirmed" : "Confirm preview"}
             </button>
           </div>
         </div>

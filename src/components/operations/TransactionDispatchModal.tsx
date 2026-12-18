@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatCurrency } from "@/lib/utils";
 import {
   MessageSquare,
   Mail,
@@ -11,10 +10,7 @@ import {
   Send,
   X,
   Phone,
-  Building2,
   ShieldCheck,
-  FileText,
-  ExternalLink,
 } from "lucide-react";
 
 export type DispatchParty = {
@@ -25,7 +21,7 @@ export type DispatchParty = {
   whatsAppText: string;
   emailSubject: string;
   emailBody: string;
-  status?: "Ready" | "Sent" | "Queued";
+  status?: "Ready" | "Copied" | "Queued";
 };
 
 export default function TransactionDispatchModal({
@@ -46,35 +42,31 @@ export default function TransactionDispatchModal({
     parties.map((p) => ({ ...p, status: "Ready" }))
   );
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [copyError, setCopyError] = useState("");
 
   const sendWhatsApp = (party: DispatchParty, index: number) => {
-    const cleanPhone = party.phone.replace(/[^0-9]/g, "");
-    const encodedText = encodeURIComponent(party.whatsAppText);
-    window.open(`https://wa.me/${cleanPhone}?text=${encodedText}`, "_blank");
-    markSent(index);
+    void copyContent(party.whatsAppText, index);
   };
 
   const sendEmail = (party: DispatchParty, index: number) => {
-    const subject = encodeURIComponent(party.emailSubject);
-    const body = encodeURIComponent(party.emailBody);
-    window.open(`mailto:${party.email}?subject=${subject}&body=${body}`, "_blank");
-    markSent(index);
+    void copyContent(party.emailBody, index);
   };
 
-  const markSent = (index: number) => {
-    setActiveList((current) =>
-      current.map((item, idx) => (idx === index ? { ...item, status: "Sent" } : item))
-    );
-  };
-
-  const copyContent = (text: string, index: number) => {
-    navigator.clipboard.writeText(text);
-    setCopiedIndex(index);
-    setTimeout(() => setCopiedIndex(null), 2000);
+  const copyContent = async (text: string, index: number) => {
+    setCopyError("");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(index);
+      setActiveList((current) =>
+        current.map((item, idx) => (idx === index ? { ...item, status: "Copied" } : item))
+      );
+      window.setTimeout(() => setCopiedIndex(null), 2000);
+    } catch {
+      setCopyError("Clipboard access is unavailable. Select and copy the draft text manually.");
+    }
   };
 
   const markAllDispatched = () => {
-    setActiveList((current) => current.map((item) => ({ ...item, status: "Sent" })));
     if (onDispatched) onDispatched();
   };
 
@@ -104,10 +96,10 @@ export default function TransactionDispatchModal({
           <div>
             <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <ShieldCheck size={18} style={{ color: "var(--color-primary)" }} />
-              Authorized Transaction Multi-Channel Dispatch
+              Prepare message drafts
             </div>
             <div className="card-subtitle">
-              Formal Document Delivery for {transactionType} <span className="mono-cell">{reference}</span>
+              Draft handoff for {transactionType} <span className="mono-cell">{reference}</span>
             </div>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
@@ -136,7 +128,7 @@ export default function TransactionDispatchModal({
               </button>
             </div>
             <span style={{ fontSize: 11.5, color: "var(--color-text-muted)" }}>
-              {activeList.filter((p) => p.status === "Sent").length} of {activeList.length} dispatched
+              {activeList.filter((p) => p.status === "Copied").length} of {activeList.length} drafts copied
             </span>
           </div>
 
@@ -195,7 +187,7 @@ export default function TransactionDispatchModal({
                         type="button"
                         className="btn btn-sm"
                         style={{
-                          background: party.status === "Sent" ? "var(--color-success)" : "#25D366",
+                          background: party.status === "Copied" ? "var(--color-success)" : "#25D366",
                           color: "#fff",
                           border: "none",
                           display: "inline-flex",
@@ -204,8 +196,8 @@ export default function TransactionDispatchModal({
                         }}
                         onClick={() => sendWhatsApp(party, index)}
                       >
-                        {party.status === "Sent" ? <CheckCircle2 size={13} /> : <Send size={13} />}
-                        {party.status === "Sent" ? "WhatsApp Sent" : "Send WhatsApp"}
+                        {party.status === "Copied" ? <CheckCircle2 size={13} /> : <Send size={13} />}
+                        {party.status === "Copied" ? "Copied" : "Copy WhatsApp draft"}
                       </button>
                     ) : (
                       <button
@@ -214,8 +206,8 @@ export default function TransactionDispatchModal({
                         style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
                         onClick={() => sendEmail(party, index)}
                       >
-                        {party.status === "Sent" ? <CheckCircle2 size={13} /> : <Send size={13} />}
-                        {party.status === "Sent" ? "Email Opened" : "Open Email Client"}
+                        {party.status === "Copied" ? <CheckCircle2 size={13} /> : <Send size={13} />}
+                        {party.status === "Copied" ? "Copied" : "Copy email draft"}
                       </button>
                     )}
                   </div>
@@ -271,11 +263,12 @@ export default function TransactionDispatchModal({
           </div>
 
           <div className="dialog-actions" style={{ borderTop: "1px solid var(--color-border)", paddingTop: 14 }}>
+            {copyError && <span role="status" className="text-secondary">{copyError}</span>}
             <button type="button" className="btn btn-secondary" onClick={onClose}>
               Dismiss
             </button>
             <button type="button" className="btn btn-primary" onClick={markAllDispatched}>
-              Mark All Dispatched & Save Audit Log
+              Close draft review
             </button>
           </div>
         </div>

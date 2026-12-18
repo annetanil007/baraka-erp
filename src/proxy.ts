@@ -1,13 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerClient } from "@supabase/ssr";
 
 export async function proxy(request: NextRequest) {
   const response = NextResponse.next({ request });
-  const demoMode = process.env.NEXT_PUBLIC_DEMO_MODE === "true" || process.env.NODE_ENV !== "production";
+  const demoMode = true; // Public prototype mode; replace with tenant auth before production use.
   const demoWorkspace = request.cookies.get("baraka_demo_workspace")?.value;
   const pathname = request.nextUrl.pathname;
 
   if (pathname.startsWith("/demo/")) {
+    return response;
+  }
+  if (pathname === "/login") {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+  if (demoMode && !demoWorkspace) {
+    const target = pathname === "/employee" ? "employee" : "manager";
+    response.cookies.set("baraka_demo_workspace", target, { httpOnly: false, maxAge: 60 * 60 * 8, path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production" });
     return response;
   }
   if (demoWorkspace === "manager" || demoWorkspace === "employee") {
@@ -26,30 +33,7 @@ export async function proxy(request: NextRequest) {
     }
     return response;
   }
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) {
-    if (pathname !== "/login") {
-      return NextResponse.redirect(new URL("/login", request.url));
-    }
-    return response;
-  }
-  try {
-    const supabase = createServerClient(url, key, {
-      cookies: {
-        getAll: () => request.cookies.getAll(),
-        setAll: (cookies) => cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options)),
-      },
-    });
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user && pathname !== "/login") {
-      return NextResponse.redirect(new URL("/login", request.url));
-    }
-  } catch (error) {
-    console.warn("Proxy auth check error:", error);
-    return response;
-  }
   return response;
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|login|images/|api/ocr).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|images/|api/ocr).*)"] };

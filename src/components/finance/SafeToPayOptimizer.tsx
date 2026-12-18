@@ -4,11 +4,7 @@ import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
 import {
   ShieldCheck,
-  CircleDollarSign,
-  Calendar,
-  AlertTriangle,
   ArrowRight,
-  TrendingUp,
   Percent,
   CheckCircle2,
 } from "lucide-react";
@@ -92,7 +88,7 @@ export default function SafeToPayOptimizer() {
 
   const handleExecute = () => {
     setNotification(
-      `Authorized disbursement batch of ${formatCurrency(selectedPayoutTotal)} across ${selectedBills.length} vendor bills. Reserve buffer maintained.`
+      `Payment batch preview prepared for ${formatCurrency(selectedPayoutTotal)} across ${selectedBills.length} bills. No payments were scheduled.`
     );
   };
 
@@ -112,7 +108,7 @@ export default function SafeToPayOptimizer() {
         </div>
 
         <div style={{ textAlign: "right" }}>
-          <span style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Current Safe-to-Disburse</span>
+          <span style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Example available balance</span>
           <div style={{ fontSize: 20, fontWeight: 700, color: "var(--color-success)" }}>
             {formatCurrency(safeToPayCapital)}
           </div>
@@ -242,7 +238,7 @@ export default function SafeToPayOptimizer() {
           disabled={selectedBills.length === 0}
           onClick={handleExecute}
         >
-          Approve & Schedule Batch ({formatCurrency(selectedPayoutTotal)}) <ArrowRight size={13} />
+          Preview payment batch ({formatCurrency(selectedPayoutTotal)}) <ArrowRight size={13} />
         </button>
       </div>
     </div>

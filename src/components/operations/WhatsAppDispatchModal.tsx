@@ -2,18 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatCurrency } from "@/lib/utils";
 import {
   MessageSquare,
   Mail,
   CheckCircle2,
-  ExternalLink,
   Copy,
   Send,
   X,
-  UserCheck,
-  Building,
-  Truck,
   Phone,
 } from "lucide-react";
 
@@ -25,7 +20,7 @@ export type WhatsAppRecipient = {
   message: string;
   emailSubject?: string;
   emailBody?: string;
-  status?: "Ready" | "Sent" | "Queued";
+  status?: "Ready" | "Copied" | "Queued";
 };
 
 export default function WhatsAppDispatchModal({
@@ -46,37 +41,33 @@ export default function WhatsAppDispatchModal({
   );
   const [activeChannel, setActiveChannel] = useState<"whatsapp" | "email">("whatsapp");
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [copyError, setCopyError] = useState("");
 
   const sendDirectViaWhatsApp = (recipient: WhatsAppRecipient, index: number) => {
-    // Format phone: remove spaces, +, -, etc.
-    const cleanPhone = recipient.phone.replace(/[^0-9]/g, "");
-    const encodedText = encodeURIComponent(recipient.message);
-    const waUrl = `https://wa.me/${cleanPhone}?text=${encodedText}`;
-
-    // Open WhatsApp Web/Desktop in new tab
-    window.open(waUrl, "_blank");
-
-    // Mark as sent
-    setActiveList((current) =>
-      current.map((item, idx) => (idx === index ? { ...item, status: "Sent" } : item))
-    );
+    void copyMessage(recipient.message, index);
   };
+
   const sendViaEmail = (recipient: WhatsAppRecipient, index: number) => {
     if (!recipient.email) return;
-    const subject = encodeURIComponent(recipient.emailSubject || `Formal ${transactionType} Notice — ${reference}`);
-    const body = encodeURIComponent(recipient.emailBody || recipient.message.replace(/\*/g, ""));
-    window.open(`mailto:${recipient.email}?subject=${subject}&body=${body}`, "_blank");
-    setActiveList((current) => current.map((item, idx) => idx === index ? { ...item, status: "Sent" } : item));
+    const text = recipient.emailBody || recipient.message.replace(/\\*/g, "");
+    void copyMessage(text, index);
   };
 
-  const copyMessage = (text: string, index: number) => {
-    navigator.clipboard.writeText(text);
-    setCopiedIndex(index);
-    setTimeout(() => setCopiedIndex(null), 2000);
+  const copyMessage = async (text: string, index: number) => {
+    setCopyError("");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedIndex(index);
+      setActiveList((current) =>
+        current.map((item, idx) => (idx === index ? { ...item, status: "Copied" } : item))
+      );
+      window.setTimeout(() => setCopiedIndex(null), 2000);
+    } catch {
+      setCopyError("Clipboard access is unavailable. Select and copy the draft text manually.");
+    }
   };
 
   const markAllDispatched = () => {
-    setActiveList((current) => current.map((item) => ({ ...item, status: "Sent" })));
     if (onDispatched) onDispatched();
   };
 
@@ -106,10 +97,10 @@ export default function WhatsAppDispatchModal({
           <div>
             <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               {activeChannel === "whatsapp" ? <MessageSquare size={17} style={{ color: "#25D366" }} /> : <Mail size={17} style={{ color: "var(--color-accent)" }} />}
-              Formal Multi-Channel Transaction Dispatch
+              Message draft review
             </div>
             <div className="card-subtitle">
-              Authorized {transactionType} <span className="mono-cell">{reference}</span> — formal multi-party notifications
+              Draft for {transactionType} <span className="mono-cell">{reference}</span> — copy-only draft; nothing is sent
             </div>
           </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
@@ -118,6 +109,7 @@ export default function WhatsAppDispatchModal({
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {copyError && <div className="alert-banner warning" role="alert">{copyError}</div>}
           <div style={{ background: "var(--color-surface-muted)", padding: "10px 14px", borderRadius: "var(--radius-md)", fontSize: 12.5, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div style={{ display: "flex", gap: 7 }}>
               <button type="button" className={`btn btn-sm ${activeChannel === "whatsapp" ? "btn-primary" : "btn-secondary"}`} style={activeChannel === "whatsapp" ? { background: "#25D366", color: "#fff", border: "none" } : undefined} onClick={() => setActiveChannel("whatsapp")}><MessageSquare size={13} /> WhatsApp</button>
@@ -170,7 +162,7 @@ export default function WhatsAppDispatchModal({
                       type="button"
                       className="btn btn-sm"
                       style={{
-                        background: rec.status === "Sent" ? "var(--color-success)" : "#25D366",
+                        background: rec.status === "Copied" ? "var(--color-success)" : "#25D366",
                         color: "#fff",
                         display: "inline-flex",
                         alignItems: "center",
@@ -178,9 +170,9 @@ export default function WhatsAppDispatchModal({
                       }}
                       onClick={() => sendDirectViaWhatsApp(rec, index)}
                     >
-                      {rec.status === "Sent" ? <CheckCircle2 size={13} /> : <Send size={13} />}
-                      {rec.status === "Sent" ? "Sent via WhatsApp" : "Send WhatsApp"}
-                    </button> : <button type="button" className="btn btn-primary btn-sm" onClick={() => sendViaEmail(rec, index)}><Mail size={13} /> {rec.status === "Sent" ? "Email Opened" : "Open Corporate Email"}</button>}
+                      {rec.status === "Copied" ? <CheckCircle2 size={13} /> : <Send size={13} />}
+                      {rec.status === "Copied" ? "Copied" : "Copy WhatsApp draft"}
+                    </button> : <button type="button" className="btn btn-primary btn-sm" onClick={() => sendViaEmail(rec, index)}><Mail size={13} /> {rec.status === "Copied" ? "Copied" : "Copy email draft"}</button>}
                   </div>
                 </div>
 

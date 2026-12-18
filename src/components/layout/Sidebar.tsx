@@ -9,7 +9,6 @@ import {
   Shield, ChevronDown, TrendingUp, ClipboardList,
 } from "lucide-react";
 import { useLanguage } from "@/components/shared/LanguageProvider";
-import { createClient } from "@/lib/supabase/client";
 
 type NavItem = {
   label: string;
@@ -28,7 +27,6 @@ const ARABIC_LABELS: Record<string, string> = {
 
 const NAV: NavItem[] = [
   { label: "Dashboard", href: "/", icon: LayoutDashboard },
-  { label: "Employee Workspace", href: "/employee", icon: ClipboardList },
   {
     label: "Operations",
     icon: TrendingUp,
@@ -125,19 +123,16 @@ export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { language } = useLanguage();
-  const signOut = async () => {
-    try {
-      const supabase = createClient();
-      await supabase.auth.signOut();
-    } catch {
-      // Safe fallback if Supabase is unconfigured
-    }
-    document.cookie = "baraka_demo_workspace=; Max-Age=0; Path=/";
-    router.push("/login");
-  };
   const label = (value: string) => language === "ar" ? ARABIC_LABELS[value] || value : value;
   const navigation = pathname === "/employee" ? EMPLOYEE_NAV : NAV;
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const employeeWorkspace = pathname === "/employee";
+  const switchWorkspace = (workspace: "manager" | "employee") => {
+    document.cookie = `baraka_demo_workspace=${workspace}; Max-Age=28800; Path=/; SameSite=Lax`;
+    setProfileOpen(false);
+    router.push(workspace === "employee" ? "/employee" : "/");
+  };
 
   const toggle = (label: string) => {
     setExpanded((prev) =>
@@ -208,27 +203,23 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* User footer */}
-      <button type="button" onClick={signOut} title="Sign out" style={{
-        padding: "16px 20px",
-        borderTop: "1px solid rgba(255,255,255,0.08)",
-        display: "flex", alignItems: "center", gap: 10,
-        width: "100%", borderLeft: 0, borderRight: 0, borderBottom: 0,
-        background: "transparent", textAlign: "left", cursor: "pointer",
-      }}>
-        <div style={{
-          width: 32, height: 32, borderRadius: "50%",
-          background: "rgba(255,255,255,0.15)",
-          display: "flex", alignItems: "center", justifyContent: "center",
-          color: "#fff", fontSize: 13, fontWeight: 600, flexShrink: 0,
-        }}>
-          {pathname === "/employee" ? "AO" : "FM"}
-        </div>
-        <div>
-          <div style={{ fontSize: 12.5, fontWeight: 500, color: "#fff" }}>{pathname === "/employee" ? "Ahmed Al Mansouri" : "Sara Al Rashidi"}</div>
-          <div style={{ fontSize: 11, color: "rgba(255,255,255,0.45)" }}>{pathname === "/employee" ? "Operations Employee" : "Finance Manager"} · Head Office</div>
-        </div>
-      </button>
+      {/* User and workspace switcher */}
+      <div className="sidebar-profile-wrap">
+        {profileOpen && <div className="sidebar-profile-menu" role="menu" aria-label="Switch workspace">
+          <span className="sidebar-profile-menu-label">SWITCH WORKSPACE</span>
+          <button type="button" role="menuitem" className={!employeeWorkspace ? "selected" : ""} onClick={() => switchWorkspace("manager")}>
+            <span className="workspace-avatar manager-avatar">FM</span><span><strong>Manager workspace</strong><small>Sara Al Rashidi · Finance Manager</small></span>{!employeeWorkspace && <span className="workspace-current">Current</span>}
+          </button>
+          <button type="button" role="menuitem" className={employeeWorkspace ? "selected" : ""} onClick={() => switchWorkspace("employee")}>
+            <span className="workspace-avatar employee-avatar">AO</span><span><strong>Employee workspace</strong><small>Ahmed Al Mansouri · Operations</small></span>{employeeWorkspace && <span className="workspace-current">Current</span>}
+          </button>
+        </div>}
+        <button type="button" className="sidebar-profile-trigger" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-haspopup="menu">
+          <span className="sidebar-profile-avatar">{employeeWorkspace ? "AO" : "FM"}</span>
+          <span className="sidebar-profile-copy"><strong>{employeeWorkspace ? "Ahmed Al Mansouri" : "Sara Al Rashidi"}</strong><small>{employeeWorkspace ? "Operations Employee" : "Finance Manager"} · Head Office</small></span>
+          <ChevronDown size={15} className={profileOpen ? "profile-chevron open" : "profile-chevron"} />
+        </button>
+      </div>
     </aside>
   );
 }

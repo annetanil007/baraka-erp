@@ -8,7 +8,7 @@ create or replace function public.post_cogs_for_sale(
 returns public.cogs_entries
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 declare
   movement public.inventory_movements%rowtype;
@@ -76,7 +76,7 @@ end;
 $$;
 
 create or replace function public.create_cost_layer_for_receipt()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 declare product_branch_id uuid;
 begin
   if new.movement_type = 'Receipt' then
@@ -90,7 +90,7 @@ end;
 $$;
 
 create or replace function public.post_cogs_after_sale()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if new.movement_type = 'Sale' then
     perform public.post_cogs_for_sale(new.id, null, new.created_by);

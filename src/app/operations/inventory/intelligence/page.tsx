@@ -16,6 +16,21 @@ const deadStock = [
 ];
 
 export default function InventoryIntelligencePage() {
+  const exportAnalysis = () => {
+    const rows = [
+      ["Type", "Item", "SKU", "Quantity or stock", "Recommendation or value"],
+      ...reorderItems.map((item) => ["Reorder", item.name, item.sku, item.stock, item.recommendation]),
+      ...deadStock.map((item) => ["Dead stock", item.name, item.sku, item.quantity, item.value]),
+    ];
+    const csv = rows.map((row) => row.map((cell) => '"' + String(cell).replaceAll('"', '""') + '"').join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "baraka-inventory-analysis.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   return (
     <div className="inventory-intelligence">
       <div className="page-header module-header">
@@ -24,7 +39,7 @@ export default function InventoryIntelligencePage() {
           <h2 className="page-title">Inventory intelligence</h2>
           <p className="page-description">Turn stock signals into confident buying, transfer, and working-capital decisions.</p>
         </div>
-        <div className="owner-hero-actions"><button className="btn btn-secondary btn-sm"><Download size={13} /> Export analysis</button><Link href="/operations/inventory" className="btn btn-primary btn-sm">Open inventory <ArrowRight size={13} /></Link></div>
+        <div className="owner-hero-actions"><button type="button" className="btn btn-secondary btn-sm" onClick={exportAnalysis}><Download size={13} /> Export analysis CSV</button><Link href="/operations/inventory" className="btn btn-primary btn-sm">Open inventory <ArrowRight size={13} /></Link></div>
       </div>
 
       <div className="intelligence-summary">
@@ -40,7 +55,7 @@ export default function InventoryIntelligencePage() {
       <div className="intel-main-grid">
         <div className="card">
           <div className="card-header"><div><div className="card-title">Dead stock radar</div><div className="card-subtitle">Capital that could be released or redeployed</div></div><span className="badge badge-warning">AED 43,120</span></div>
-          <div className="dead-stock-list">{deadStock.map((item) => <div className="dead-stock-row" key={item.sku}><div className="dead-stock-icon"><Boxes size={15} /></div><div><strong>{item.name}</strong><span>{item.sku} · {item.quantity} · {item.age}</span></div><b>{item.value}</b><button className="btn btn-secondary btn-sm" type="button">Review</button></div>)}</div>
+          <div className="dead-stock-list">{deadStock.map((item) => <div className="dead-stock-row" key={item.sku}><div className="dead-stock-icon"><Boxes size={15} /></div><div><strong>{item.name}</strong><span>{item.sku} · {item.quantity} · {item.age}</span></div><b>{item.value}</b><Link className="btn btn-secondary btn-sm" href="/operations/inventory">Review stock</Link></div>)}</div>
           <div className="intel-card-footer"><span>Recommendation: launch a clearance or branch-transfer campaign for these products.</span><Link href="/operations/transfers" className="text-link">Explore transfers <ArrowRight size={12} /></Link></div>
         </div>
         <div className="card">

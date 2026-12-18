@@ -1,13 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { formatCurrency } from "@/lib/utils";
-import { Landmark, ShieldCheck, Download, AlertCircle, FileSpreadsheet } from "lucide-react";
+import { Landmark, Info } from "lucide-react";
 
 export default function VatAuditSummary() {
-  const [period, setPeriod] = useState("Q3 2026 (Jul–Sep)");
-
-  // Tax calculations standard 5% VAT (UAE FTA / GCC standard)
+  // Illustrative sample totals for the prototype only.
   const taxableSuppliesStandard = 4850000;
   const outputVatDue = taxableSuppliesStandard * 0.05; // 242,500
 
@@ -21,25 +18,18 @@ export default function VatAuditSummary() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
         <div>
           <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11, fontWeight: 700, color: "var(--color-primary)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-            <Landmark size={14} /> Tax Compliance & VAT Reconciliation Audit
+            <Landmark size={14} /> VAT overview · sample figures
           </div>
           <h3 style={{ fontSize: 17, fontWeight: 700, marginTop: 4 }}>
-            UAE FTA / GCC VAT Form 201 Return Ledger
+            Illustrative VAT summary
           </h3>
           <p style={{ fontSize: 12.5, color: "var(--color-text-secondary)", marginTop: 2 }}>
-            Automated tax calculation with verifiable sub-ledger audit trail. All tax invoices verified with valid TRNs.
+            Example arithmetic only. No invoice ledger, TRN validation, or filing data is connected in this prototype.
           </p>
         </div>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <select className="form-input" style={{ fontSize: 12 }} value={period} onChange={(e) => setPeriod(e.target.value)}>
-            <option>Q3 2026 (Jul–Sep)</option>
-            <option>Q2 2026 (Apr–Jun)</option>
-            <option>Q1 2026 (Jan–Mar)</option>
-          </select>
-          <button type="button" className="btn btn-secondary btn-sm">
-            <Download size={13} /> Export FTA Audit File (FAF)
-          </button>
+          <span className="badge badge-warning">Q3 2026 · Example figures</span>
         </div>
       </div>
 
@@ -66,7 +56,7 @@ export default function VatAuditSummary() {
               <td style={{ textAlign: "right", fontFamily: "monospace", fontWeight: 600, color: "var(--color-primary)" }}>
                 {formatCurrency(outputVatDue)}
               </td>
-              <td><span className="badge badge-success">Reconciled</span></td>
+              <td><span className="badge badge-muted">Example</span></td>
             </tr>
             <tr>
               <td style={{ fontFamily: "monospace", fontWeight: 700 }}>Box 9</td>
@@ -76,7 +66,7 @@ export default function VatAuditSummary() {
               <td style={{ textAlign: "right", fontFamily: "monospace", fontWeight: 600, color: "var(--color-success)" }}>
                 ({formatCurrency(inputVatRecoverable)})
               </td>
-              <td><span className="badge badge-success">Verified with TRN</span></td>
+              <td><span className="badge badge-muted">Not validated</span></td>
             </tr>
           </tbody>
           <tfoot>
@@ -90,7 +80,7 @@ export default function VatAuditSummary() {
                 {formatCurrency(netVatPayable)}
               </td>
               <td>
-                <span className="badge badge-primary">Filing Ready</span>
+                <span className="badge badge-warning">Not for filing</span>
               </td>
             </tr>
           </tfoot>
@@ -98,8 +88,8 @@ export default function VatAuditSummary() {
       </div>
 
       <div style={{ marginTop: 14, display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "var(--color-text-secondary)" }}>
-        <ShieldCheck size={16} style={{ color: "var(--color-success)" }} />
-        <span>Electronic tax compliance checks passed. Zero mismatch between GL 2200 (VAT Output) and Box 1a.</span>
+        <Info size={16} style={{ color: "var(--color-warning)" }} />
+        <span>Illustrative figures only. A real VAT return needs validated tax codes, source invoices, adjustments, and accountant review.</span>
       </div>
     </div>
   );

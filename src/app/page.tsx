@@ -32,7 +32,7 @@ export default async function DashboardPage() {
   const insights = [
     { label: "Gross margin", value: "AED 1.90M", change: "+8.6%", note: "vs. last month", direction: "up" },
     { label: "Capital in inventory", value: "AED 4.26M", change: "AED 184K", note: "slow-moving", direction: "down" },
-    { label: "Receivables due", value: formatCurrency(dashboardData.receivablesDue), change: "live balance", note: "needs follow-up", direction: "down" },
+    { label: "Receivables due", value: formatCurrency(dashboardData.receivablesDue), change: "workspace figure", note: "review outstanding items", direction: "down" },
   ];
   const topExceptions = mockExceptions.slice(0, 3);
   const pendingApprovals = mockApprovals.filter((a) => a.status === "Pending").slice(0, 3);
@@ -54,12 +54,12 @@ export default async function DashboardPage() {
 
       <section className="business-pulse">
         <div className="pulse-copy">
-          <span className="pulse-label">Business pulse · {dashboardData.source === "demo" ? "Demo workspace" : "Live workspace"}</span>
-          <strong>Healthy momentum, with 3 decisions waiting.</strong>
-          <span className="pulse-note">Revenue is ahead of yesterday while inventory risk is concentrated in 2 parts.</span>
+          <span className="pulse-label">Business pulse</span>
+          <strong>Finance and inventory signals are ready for review.</strong>
+          <span className="pulse-note">Review revenue, stock risk, and the decisions shown below.</span>
         </div>
         <div className="pulse-score"><span>Operating health</span><strong>82<span>/100</span></strong><div className="score-bar"><i /></div></div>
-        <div className="pulse-status"><span className="pulse-dot" /><div><strong>All systems operational</strong><span>Synced 10:42 · Head Office</span></div></div>
+        <div className="pulse-status"><span className="pulse-dot" /><div><strong>Workspace overview</strong><span>Review finance, stock, and open decisions</span></div></div>
       </section>
 
       <div className="owner-kpi-grid">
@@ -93,7 +93,7 @@ export default async function DashboardPage() {
 
       <div className="owner-bottom-grid">
         <div className="card"><div className="card-header"><div><div className="card-title"><AlertTriangle size={15} style={{ color: "var(--color-danger)", marginRight: 7, verticalAlign: "-2px" }} />Requires attention</div><div className="card-subtitle">Exceptions with financial or operational impact</div></div><Link href="/control/exceptions" className="text-link">View all <ExternalLink size={12} /></Link></div><div className="card-body owner-list-body">{topExceptions.map((ex) => <div key={ex.id} className="attention-item"><div className={`attention-dot ${PRIORITY_COLOR[ex.priority] ?? "low"}`} /><div style={{ flex: 1 }}><div className="attention-title">{ex.summary}</div><div className="attention-meta">{ex.area} · {ex.id}</div></div><span className={`badge ${ex.priority === "Critical" || ex.priority === "High" ? "badge-danger" : "badge-warning"}`}>{ex.priority}</span></div>)}</div></div>
-        <div className="card"><div className="card-header"><div><div className="card-title"><Clock3 size={14} style={{ marginRight: 7, verticalAlign: "-2px" }} />Latest activity</div><div className="card-subtitle">A live view of your operation</div></div></div><div className="card-body owner-list-body">{mockRecentActivity.slice(0, 4).map((activity) => <div className="activity-row" key={`${activity.time}-${activity.action}`}><span>{activity.time}</span><div><strong>{activity.action}</strong><small>{activity.area} · {activity.user}</small></div></div>)}</div></div>
+        <div className="card"><div className="card-header"><div><div className="card-title"><Clock3 size={14} style={{ marginRight: 7, verticalAlign: "-2px" }} />Latest activity</div></div></div><div className="card-body owner-list-body">{mockRecentActivity.slice(0, 4).map((activity) => <div className="activity-row" key={`${activity.time}-${activity.action}`}><span>{activity.time}</span><div><strong>{activity.action}</strong><small>{activity.area} · {activity.user}</small></div></div>)}</div></div>
         <div className="card"><div className="card-header"><div><div className="card-title">Approval queue</div><div className="card-subtitle">Value waiting for a decision</div></div><Link href="/control/approvals" className="text-link">Open queue <ExternalLink size={12} /></Link></div><div className="card-body owner-list-body">{pendingApprovals.map((approval) => <div className="approval-row" key={approval.id}><div><strong>{approval.type}</strong><small>{approval.reference}</small></div><b>{formatCurrency(approval.amount)}</b></div>)}</div></div>
       </div>
     </div>

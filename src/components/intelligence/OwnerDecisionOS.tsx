@@ -70,7 +70,6 @@ export default function OwnerDecisionOS({ data }: { data: DashboardData }) {
             <p>Evidence-led decisions from the signals available today.</p>
           </div>
         </div>
-        <span className="decision-os-source">{data.source === "demo" ? "Demo signals" : "Live signals"}</span>
       </div>
       <div className="decision-os-list">
         {decisions.map((decision) => {

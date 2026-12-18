@@ -52,7 +52,7 @@ export default function ThreeWayMatchDrawer({
           <div>
             <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <Split size={16} style={{ color: "var(--color-accent)" }} />
-              Automated 3-Way Reconciliation Audit
+              Invoice match review
             </div>
             <div className="card-subtitle">
               PO {record.poId} ↔ GRN {record.grnId} ↔ Invoice {record.invoiceId} ({record.supplier})
@@ -64,6 +64,9 @@ export default function ThreeWayMatchDrawer({
         </div>
 
         <div className="dialog-body" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div className="alert-banner warning" role="note">
+            The quantities and prices below are illustrative. Purchase orders and receipt records are not connected here; these choices only change the invoice status shown in this browser.
+          </div>
           {/* Comparison Cards */}
           <div className="match-comparison-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12 }}>
             {/* Purchase Order */}
@@ -75,11 +78,11 @@ export default function ThreeWayMatchDrawer({
               <div className="divider" style={{ margin: "8px 0" }} />
               <div style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Authorized Qty:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>Order quantity:</span>
                   <strong>{record.poQty} units</strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Contract Unit Cost:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>Example unit price:</span>
                   <span>{formatCurrency(record.poPrice)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontWeight: 600 }}>
@@ -98,17 +101,17 @@ export default function ThreeWayMatchDrawer({
               <div className="divider" style={{ margin: "8px 0" }} />
               <div style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 4 }}>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Warehouse Verified:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>Receipt quantity shown:</span>
                   <strong style={{ color: record.grnQty < record.poQty ? "var(--color-warning)" : "inherit" }}>
                     {record.grnQty} units
                   </strong>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ color: "var(--color-text-secondary)" }}>Accrued Valuation:</span>
+                  <span style={{ color: "var(--color-text-secondary)" }}>Example receipt price:</span>
                   <span>{formatCurrency(record.poPrice)}</span>
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4, fontWeight: 600 }}>
-                  <span>GRNI Value:</span>
+                  <span>Example receipt value:</span>
                   <span>{formatCurrency(grnTotal)}</span>
                 </div>
               </div>
@@ -148,12 +151,12 @@ export default function ThreeWayMatchDrawer({
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <ShieldAlert size={17} style={{ color: "var(--color-danger)" }} />
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 13 }}>3-Way Variance Discrepancy Analysis</div>
-                  <div style={{ fontSize: 11.5, color: "var(--color-text-muted)" }}>Automated variance attribution for general ledger booking</div>
+                  <div style={{ fontWeight: 600, fontSize: 13 }}>Invoice difference review</div>
+                  <div style={{ fontSize: 11.5, color: "var(--color-text-muted)" }}>Calculated differences for review only</div>
                 </div>
               </div>
               <div style={{ textAlign: "right" }}>
-                <div style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Net Invoice Deviation</div>
+                <div style={{ fontSize: 11, color: "var(--color-text-muted)", textTransform: "uppercase" }}>Illustrative difference</div>
                 <div style={{ fontSize: 16, fontWeight: 700, color: "var(--color-danger)" }}>
                   +{formatCurrency(netVariance)}
                 </div>
@@ -189,9 +192,9 @@ export default function ThreeWayMatchDrawer({
             </div>
           </div>
 
-          {/* Institutional Resolution Controls */}
+          {/* Review controls */}
           <div>
-            <div className="section-heading" style={{ marginBottom: 8 }}>Authorized Remediation Actions</div>
+            <div className="section-heading" style={{ marginBottom: 8 }}>Review choices</div>
             <div className="match-actions-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
               <button
                 type="button"
@@ -199,9 +202,9 @@ export default function ThreeWayMatchDrawer({
                 style={{ height: "auto", minWidth: 0, padding: "10px 12px", flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}
                 onClick={() => setSelectedAction("credit_note")}
               >
-                <strong style={{ fontSize: 12.5 }}>Hold & Request Credit Note</strong>
+                <strong style={{ fontSize: 12.5 }}>Hold for credit note review</strong>
                 <span style={{ fontSize: 11, color: "inherit", opacity: 0.8, marginTop: 2 }}>
-                  Issue dispute of {formatCurrency(netVariance)} to {record.supplier}.
+                  Marks this invoice Under Review here. No dispute is sent.
                 </span>
               </button>
 
@@ -211,9 +214,9 @@ export default function ThreeWayMatchDrawer({
                 style={{ height: "auto", minWidth: 0, padding: "10px 12px", flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}
                 onClick={() => setSelectedAction("accept_ppv")}
               >
-                <strong style={{ fontSize: 12.5 }}>Book to PPV Account</strong>
+                <strong style={{ fontSize: 12.5 }}>Mark variance accepted</strong>
                 <span style={{ fontSize: 11, color: "inherit", opacity: 0.8, marginTop: 2 }}>
-                  Debit GL 5210 Purchase Price Variance & pay full invoice.
+                  Marks this invoice Approved here. No ledger entry or payment.
                 </span>
               </button>
 
@@ -223,9 +226,9 @@ export default function ThreeWayMatchDrawer({
                 style={{ height: "auto", minWidth: 0, padding: "10px 12px", flexDirection: "column", alignItems: "flex-start", textAlign: "left", whiteSpace: "normal" }}
                 onClick={() => setSelectedAction("partial_pay")}
               >
-                <strong style={{ fontSize: 12.5 }}>Authorize GRN Match Only</strong>
+                <strong style={{ fontSize: 12.5 }}>Keep invoice under review</strong>
                 <span style={{ fontSize: 11, color: "inherit", opacity: 0.8, marginTop: 2 }}>
-                  Pay only verified GRN ({formatCurrency(grnTotal)}), withholding balance.
+                  Keeps this invoice Under Review here. No payment is made.
                 </span>
               </button>
             </div>
@@ -243,7 +246,7 @@ export default function ThreeWayMatchDrawer({
                 if (selectedAction) onResolve(selectedAction);
               }}
             >
-              Post Audit Decision <ArrowRight size={13} />
+              Save review choice <ArrowRight size={13} />
             </button>
           </div>
         </div>

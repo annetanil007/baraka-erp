@@ -105,7 +105,7 @@ create policy "Authenticated users can create audit logs" on public.audit_logs f
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
-security definer set search_path = public
+security definer set search_path = pg_catalog, public
 as $$
 begin
   insert into public.profiles (id, full_name, email)
